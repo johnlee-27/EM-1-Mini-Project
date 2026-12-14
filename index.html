@@ -1,0 +1,2553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partial Derivative Visualiser · Unit III · Swarit Khanang</title>
+<meta name="claude:search" content="An interactive partial derivative calculator and visual explainer for z = f(x, y). Type a function to get its first and second partial derivatives worked rule by rule, a rotatable 3D surface with sections, tangent lines and tangent plane, a contour plan with the gradient, and a ledger of textbook problems checked symbolically and numerically. Styled like an engraved plate from an old mathematics catalogue.">
+<meta name="description" content="Type z = f(x, y). See the first and second partial derivatives worked step by step, the surface drawn in 3D, and every result checked numerically. Unit III mini project, F.E. EXTC B.">
+<meta name="author" content="Swarit Khanang">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23E2DFD6'/%3E%3Ctext x='32' y='48' font-family='Georgia,serif' font-style='italic' font-size='46' text-anchor='middle' fill='%238F2B22'%3E%E2%88%82%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/im-fell-english@5.2.5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/im-fell-english@5.2.5/400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/spectral@5.2.5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/spectral@5.2.5/400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/spectral@5.2.5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<style>
+/* Palette: plaster of the model, iron-gall ink, lecture-room slate,
+   graph-paper ruling, ledger madder, instrument brass. */
+:root {
+  --plaster: #E2DFD6;
+  --ink: #241E19;
+  --slate: #26302C;
+  --ruling: #3E6A4F;
+  --madder: #8F2B22;
+  --brass: #9A7634;
+  --ink-soft: rgba(36, 30, 25, .66);
+  --ink-faint: rgba(36, 30, 25, .18);
+  --ruling-faint: rgba(62, 106, 79, .16);
+  --chalk-soft: rgba(226, 223, 214, .68);
+  --brass-lit: #C8A75F;
+  --display: "IM Fell English", "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+  --text: "Spectral", "Iowan Old Style", Georgia, serif;
+  --margin: 84px;
+}
+* { box-sizing: border-box; }
+html { background: var(--plaster); }
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: 17px;
+  line-height: 1.55;
+  font-variant-numeric: lining-nums;
+  background-color: var(--plaster);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .14 0 0 0 0 .12 0 0 0 0 .1 0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+::selection { background: rgba(154, 118, 52, .35); }
+a { color: var(--ruling); }
+.katex { font-size: 1.06em; position: relative; }
+
+/* ---------------------------------------------------------------- sheet */
+.sheet {
+  position: relative;
+  max-width: 1340px;
+  margin: 0 auto;
+  padding: 0 36px 0 calc(var(--margin) + 28px);
+}
+.sheet::before, .sheet::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 1px;
+  background: var(--madder);
+  opacity: .75;
+}
+.sheet::before { left: var(--margin); }
+.sheet::after { left: calc(var(--margin) + 4px); opacity: .45; }
+
+.numeral {
+  position: absolute;
+  left: 0;
+  width: calc(var(--margin) - 14px);
+  text-align: right;
+  font-family: var(--display);
+  font-size: 44px;
+  line-height: 1;
+  color: var(--madder);
+}
+
+/* ------------------------------------------------------------- masthead */
+.masthead {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  gap: 40px;
+  align-items: end;
+  padding: 54px 0 26px;
+  border-bottom: 3px double var(--ink);
+}
+.kicker {
+  margin: 0 0 10px;
+  font-style: italic;
+  font-size: 18px;
+  color: var(--ink-soft);
+}
+.masthead h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(46px, 6.6vw, 92px);
+  line-height: .92;
+  letter-spacing: -.01em;
+}
+.masthead h1 em { font-style: italic; color: var(--ruling); }
+.lede {
+  max-width: 41em;
+  margin: 18px 0 0;
+  font-size: 19px;
+}
+.exlibris {
+  justify-self: end;
+  width: 100%;
+  max-width: 230px;
+  border: 1px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+  padding: 10px 12px 9px;
+  font-size: 13px;
+  line-height: 1.4;
+  margin-bottom: 6px;
+}
+.exlibris .xl-name { display: block; font-family: var(--display); font-size: 20px; line-height: 1.1; margin: 2px 0 3px; }
+.exlibris .xl-small { display: block; color: var(--ink-soft); }
+.exlibris .xl-roll { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+
+/* ------------------------------------------------------------- sections */
+.sec { position: relative; padding: 44px 0 40px; border-bottom: 1px solid var(--ink-faint); }
+.sec > .numeral { top: 46px; left: calc(-1 * (var(--margin) + 28px)); }
+.sec h2, .board h2 {
+  margin: 0 0 6px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 38px;
+  line-height: 1.05;
+}
+.sec h2 .pl { font-style: italic; color: var(--ink-soft); }
+.sec-note { margin: 0 0 24px; max-width: 46em; color: var(--ink-soft); }
+.head-row { display: grid; grid-template-columns: minmax(0, 52fr) minmax(0, 48fr); gap: 40px; align-items: end; margin-bottom: 22px; }
+.head-row h2 { margin: 0; }
+.head-row .head-side { margin: 0; font-size: 15px; color: var(--ink-soft); border-left: 1px solid var(--madder); padding-left: 14px; }
+
+.split-62 { display: grid; grid-template-columns: minmax(0, 62fr) minmax(0, 38fr); gap: 48px; }
+.split-70 { display: grid; grid-template-columns: minmax(0, 69fr) minmax(0, 31fr); gap: 28px; align-items: start; }
+.split-40 { display: grid; grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); gap: 28px; margin-top: 30px; align-items: start; }
+.split-30 { display: grid; grid-template-columns: minmax(0, 29fr) minmax(0, 71fr); gap: 0; }
+.split-theory { display: grid; grid-template-columns: minmax(0, 60fr) minmax(0, 40fr); gap: 52px; }
+
+/* --------------------------------------------------------- input block */
+.fx-row { display: flex; align-items: baseline; gap: 14px; }
+.fx-label { font-family: var(--display); font-size: 34px; white-space: nowrap; }
+.fx-label i { font-style: italic; }
+#fin {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--text);
+  font-size: 27px;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--ink);
+  padding: 4px 2px 6px;
+  outline: none;
+}
+#fin:focus { border-bottom-color: var(--ruling); box-shadow: 0 2px 0 0 var(--ruling); }
+.readas {
+  display: flex; gap: 12px; align-items: baseline;
+  min-height: 46px;
+  margin-top: 12px;
+  padding: 6px 0;
+}
+.readas .lbl { font-style: italic; color: var(--ink-soft); white-space: nowrap; }
+#readas { overflow-x: auto; font-size: 20px; transition: opacity .2s; }
+#readas.stale { opacity: .35; text-decoration: line-through; text-decoration-color: var(--madder); }
+.err {
+  display: none;
+  margin: 2px 0 8px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--madder);
+  background: rgba(143, 43, 34, .07);
+  color: var(--madder);
+  font-size: 15px;
+}
+.err.on { display: block; }
+.err code { font-family: var(--text); background: rgba(143, 43, 34, .12); padding: 0 3px; }
+
+.controls { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; align-items: center; margin-top: 18px; }
+.controls .k { font-style: italic; color: var(--ink-soft); font-size: 15px; }
+.range-row { display: flex; flex-wrap: wrap; gap: 8px 26px; align-items: baseline; font-size: 16px; }
+.range-row .rng { white-space: nowrap; }
+.num {
+  width: 74px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: rgba(255, 255, 255, .28);
+  border: 1px solid var(--ink-faint);
+  border-bottom: 1px solid var(--ink);
+  padding: 3px 6px;
+  border-radius: 0;
+}
+.num:focus { outline: 2px solid var(--ruling); outline-offset: 0; }
+.btn {
+  font-family: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--ink);
+  padding: 5px 12px 6px;
+  cursor: pointer;
+  border-radius: 0;
+}
+.btn:hover { background: var(--ink); color: var(--plaster); }
+.btn:focus-visible { outline: 2px solid var(--ruling); outline-offset: 2px; }
+.btn.small { font-size: 13px; padding: 3px 8px 4px; font-weight: 400; }
+
+details.syntax { margin-top: 22px; border-top: 1px solid var(--ink-faint); padding-top: 10px; font-size: 15px; }
+details.syntax summary { cursor: pointer; font-style: italic; color: var(--ink-soft); }
+.syntax table { border-collapse: collapse; margin-top: 8px; width: 100%; }
+.syntax td { padding: 4px 10px 4px 0; vertical-align: top; border-bottom: 1px dotted var(--ink-faint); }
+.syntax td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; width: 38%; }
+.syntax kbd { font-family: var(--text); font-weight: 600; }
+
+/* specimens */
+.specimens h3, .plate-side h3 {
+  margin: 0 0 8px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 24px;
+}
+.specimens p.hint { margin: 0 0 10px; font-size: 14px; color: var(--ink-soft); }
+.spec-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.spec-list li { border-bottom: 1px solid var(--ink-faint); }
+.spec-list button {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  align-items: baseline;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 8px 4px;
+  cursor: pointer;
+}
+.spec-list button:hover { background: rgba(62, 106, 79, .08); }
+.spec-list button[aria-current="true"] { background: rgba(154, 118, 52, .14); }
+.spec-list .no { font-family: var(--display); font-size: 16px; color: var(--madder); }
+.spec-list .tag { display: block; font-size: 13px; color: var(--ink-soft); font-style: italic; }
+
+/* --------------------------------------------------------------- plates */
+figure { margin: 0; }
+.plate-frame { border: 3px double var(--ink); padding: 6px; background: rgba(255, 255, 255, .16); }
+.plate-frame canvas { display: block; width: 100%; }
+#surf { aspect-ratio: 4 / 3; cursor: grab; touch-action: none; }
+#surf:active { cursor: grabbing; }
+#surf:focus-visible { outline: 2px solid var(--ruling); }
+#plan { aspect-ratio: 1 / 1; cursor: crosshair; touch-action: none; }
+.trace-c { aspect-ratio: 2.25 / 1; }
+figcaption { margin-top: 8px; font-size: 14.5px; line-height: 1.45; color: var(--ink-soft); }
+figcaption .fig { font-family: var(--display); font-size: 16px; color: var(--ink); font-style: normal; }
+.view-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+.view-bar .read { margin-left: auto; font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.traces { display: grid; gap: 22px; }
+
+.plate-side fieldset { border: 0; border-top: 1px solid var(--ink); margin: 0 0 18px; padding: 8px 0 0; }
+.plate-side legend { font-family: var(--display); font-size: 20px; padding: 0 8px 0 0; }
+.plate-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
+.plate-pick label, .ovl label { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; font-size: 15px; }
+.plate-pick input, .ovl input { accent-color: var(--ruling); margin: 0; }
+.ovl { display: grid; gap: 0; }
+.swatch { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid; vertical-align: middle; }
+.sw-x { border-color: var(--madder); }
+.sw-y { border-color: var(--ruling); }
+.sw-p { border-color: var(--brass); border-top-width: 7px; opacity: .6; }
+.probe-xy { display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; margin-bottom: 8px; font-size: 16px; }
+.probe-xy .num { width: 78px; }
+
+table.vals { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+table.vals th { text-align: left; font-weight: 400; font-style: italic; color: var(--ink-soft); font-size: 12.5px; padding: 2px 4px 4px; border-bottom: 1px solid var(--ink); }
+table.vals td { padding: 3px 4px; border-bottom: 1px dotted var(--ink-faint); white-space: nowrap; }
+table.vals td.r { text-align: right; }
+.ok { color: var(--ruling); }
+.bad { color: var(--madder); font-weight: 600; }
+.nature { margin-top: 16px; padding: 8px 10px; border-left: 3px solid var(--brass); background: rgba(154, 118, 52, .10); font-size: 14.5px; }
+
+/* ---------------------------------------------------------------- board */
+.board {
+  position: relative;
+  z-index: 1;
+  margin: 0 -36px 0 calc(-1 * (var(--margin) + 28px));
+  padding: 46px 36px 48px calc(var(--margin) + 28px);
+  background: var(--slate);
+  color: var(--plaster);
+}
+.board > .numeral { top: 48px; left: 0; color: var(--brass-lit); }
+.board h2 { color: var(--plaster); }
+.board .sec-note { color: var(--chalk-soft); }
+.board .katex { color: var(--plaster); }
+.d-index { border-right: 1px solid rgba(226, 223, 214, .22); padding-right: 22px; }
+.d-index ol { list-style: none; margin: 0; padding: 0; }
+.d-index li + li { border-top: 1px solid rgba(226, 223, 214, .14); }
+.d-index button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  color: var(--plaster);
+  font: inherit;
+  padding: 10px 8px 10px 12px;
+  border-left: 3px solid transparent;
+  cursor: pointer;
+}
+.d-index button:hover { background: rgba(226, 223, 214, .05); }
+.d-index button[aria-selected="true"] { border-left-color: var(--brass-lit); background: rgba(226, 223, 214, .07); }
+.d-index .lab { display: block; font-size: 13px; color: var(--chalk-soft); margin-bottom: 2px; }
+.d-index .res { display: block; overflow-x: auto; overflow-y: hidden; padding-bottom: 2px; }
+.checks { margin-top: 20px; font-size: 14.5px; color: var(--chalk-soft); }
+.checks p { margin: 0 0 10px; }
+.checks .ok { color: #9CC3A6; }
+.checks .bad { color: #E39A8E; }
+.checks .katex { font-size: 1em; }
+.working { padding-left: 34px; min-width: 0; }
+.w-intro { margin: 0 0 4px; font-style: italic; color: var(--chalk-soft); }
+.w-head { overflow-x: auto; margin-bottom: 14px; }
+.w-head .katex-display, .w-head .katex-display > .katex { text-align: left; }
+.step { margin: 0 0 6px; }
+.step .rule { font-size: 15px; color: var(--brass-lit); }
+.step .rule .rt { color: var(--chalk-soft); margin-left: 6px; font-size: 14px; }
+.step .eq { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.step .eq .katex-display { margin: .45em 0 .55em; text-align: left; }
+.step .eq .katex-display > .katex { text-align: left; }
+.step .one { overflow-x: auto; padding: 3px 0; font-size: 15.5px; }
+.step .one .why { color: var(--chalk-soft); font-style: italic; margin-left: 10px; font-size: 14px; }
+ol.subs { list-style: none; margin: 4px 0 10px; padding: 0 0 0 20px; border-left: 1px solid rgba(226, 223, 214, .22); counter-reset: sub; }
+ol.subs > li { counter-increment: sub; position: relative; padding-left: 4px; }
+ol.subs > li::before { content: counter(sub, lower-roman) "."; position: absolute; left: -2px; transform: translateX(-100%); top: 2px; font-size: 12px; color: var(--chalk-soft); padding-right: 6px; display: none; }
+details.inner > summary { cursor: pointer; font-size: 14px; color: var(--chalk-soft); font-style: italic; padding: 2px 0; }
+
+/* --------------------------------------------------------------- theory */
+.theory p { margin: 0 0 14px; max-width: 40em; }
+.theory h3 { font-family: var(--display); font-weight: 400; font-size: 23px; margin: 22px 0 6px; }
+.theory h3:first-child { margin-top: 0; }
+.side-notes { font-size: 15px; border-top: 1px solid var(--ink); padding-top: 6px; }
+.side-notes .sn { padding: 10px 0; border-bottom: 1px dotted var(--ink-faint); }
+.side-notes .sn b { font-family: var(--display); font-weight: 400; font-size: 18px; display: block; margin-bottom: 2px; }
+.side-notes ol { margin: 6px 0 0; padding-left: 20px; }
+.disp { overflow-x: auto; margin: 6px 0 14px; }
+
+/* --------------------------------------------------------------- ledger */
+.ledger-wrap { overflow-x: auto; }
+table.ledger { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 900px; }
+table.ledger thead th {
+  text-align: left; font-weight: 400; font-style: italic; color: var(--ink-soft);
+  border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 6px 8px; font-size: 14px;
+}
+table.ledger td { padding: 8px 8px; border-bottom: 1px dotted var(--ink-faint); vertical-align: middle; }
+table.ledger tr.first td { border-top: 1px solid var(--ink); }
+table.ledger td.pno { font-family: var(--display); font-size: 22px; color: var(--madder); vertical-align: top; width: 46px; }
+table.ledger td.stmt { vertical-align: top; width: 24%; font-size: 14.5px; }
+table.ledger td.stmt .btn { margin-top: 8px; }
+table.ledger td.ans { overflow-x: auto; max-width: 290px; }
+.stamp { display: inline-block; border: 2px solid currentColor; outline: 1px solid currentColor; outline-offset: 2px; padding: 2px 8px 3px; margin: 12px 0 4px 4px; font-family: var(--display); font-size: 16px; white-space: nowrap; opacity: .86; }
+.chk { font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chk b { font-weight: 400; color: var(--ruling); }
+.chk b.bad { color: var(--madder); font-weight: 600; }
+.nw { white-space: nowrap; }
+.stamp.ok { color: var(--ruling); }
+.stamp.bad { color: var(--madder); }
+.delta { display: block; font-size: 12.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; margin-top: 3px; }
+.ledger-sum { margin-top: 14px; font-size: 15px; }
+
+/* ------------------------------------------------------------- colophon */
+.colophon {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  gap: 40px;
+  padding: 26px 0 48px;
+  border-top: 3px double var(--ink);
+  margin-top: 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.colophon p { margin: 0 0 6px; }
+.colophon .who { color: var(--ink); }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ------------------------------------------------------------ responsive */
+@media (max-width: 1060px) {
+  .split-62, .split-70, .split-40, .split-30, .split-theory, .masthead, .colophon, .head-row { grid-template-columns: minmax(0, 1fr); }
+  .head-row { gap: 10px; }
+  .exlibris { justify-self: start; }
+  .d-index { border-right: 0; border-bottom: 1px solid rgba(226, 223, 214, .22); padding: 0 0 16px; margin-bottom: 18px; }
+  .working { padding-left: 0; }
+  .plate-pick { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 700px) {
+  :root { --margin: 30px; }
+  body { font-size: 16px; }
+  .sheet { padding: 0 16px 0 calc(var(--margin) + 14px); }
+  .numeral { font-size: 26px; width: auto; }
+  .sec > .numeral { position: static; display: block; margin-bottom: 6px; text-align: left; }
+  .board > .numeral { position: static; display: block; margin-bottom: 6px; text-align: left; }
+  .board { margin: 0 -16px 0 calc(-1 * (var(--margin) + 14px)); padding: 36px 16px 40px calc(var(--margin) + 14px); }
+  .sec h2, .board h2 { font-size: 30px; }
+  .fx-label { font-size: 26px; }
+  #fin { font-size: 21px; }
+  .plate-pick { grid-template-columns: 1fr 1fr; }
+  .controls { grid-template-columns: 1fr; gap: 4px 0; }
+  .num { width: 62px; }
+  #surf { aspect-ratio: 1 / 1; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+@media print {
+  .board { background: none; color: var(--ink); }
+  .board .katex, .board h2 { color: var(--ink); }
+}
+
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<header class="masthead">
+  <div>
+    <p class="kicker">Unit III, Partial Differentiation · a working instrument</p>
+    <h1>Partial Derivative <em>Visualiser</em></h1>
+    <p class="lede">Type a surface <span class="m" data-tex="z = f(x,y)">z = f(x, y)</span>. The page differentiates it symbolically, writes out every rule it used, draws the surface with its slopes, and then checks its own algebra against finite differences. If the two ever disagree, it says so in red.</p>
+  </div>
+  <aside class="exlibris" aria-label="Submitted by">
+    <span class="xl-small">Submitted by</span>
+    <span class="xl-name">Swarit Khanang</span>
+    <span class="xl-small xl-roll">Roll No. 26104B0053</span>
+    <span class="xl-small">F.E. EXTC B</span>
+  </aside>
+</header>
+
+<!-- ============================================================ I -->
+<section class="sec" id="input" aria-labelledby="h-input">
+  <span class="numeral" aria-hidden="true">I</span>
+  <h2 id="h-input">The function</h2>
+  <p class="sec-note">Write it the way you would on paper. <span class="m" data-tex="3xy">3xy</span> is read as a product, <span class="m" data-tex="\sin x\cos y">sin x cos y</span> as two functions, and <span class="m" data-tex="\log">log</span> is the natural logarithm. Any letter other than x, y and e becomes a constant you can set below.</p>
+  <div class="split-62">
+    <div>
+      <div class="fx-row">
+        <label class="fx-label" for="fin"><i>f</i>(<i>x</i>, <i>y</i>) =</label>
+        <input id="fin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="readas err" value="x^3 + y^3 - 3a x y">
+      </div>
+      <div class="readas"><span class="lbl">Read as</span><span id="readas" aria-live="polite"></span></div>
+      <div id="err" class="err" role="alert"></div>
+      <div class="controls">
+        <span class="k">Domain</span>
+        <div class="range-row">
+          <span class="rng"><span class="m" data-tex="x">x</span> from <input class="num" id="x0" type="number" step="0.5" value="-2" aria-label="x minimum"> to <input class="num" id="x1" type="number" step="0.5" value="2" aria-label="x maximum"></span>
+          <span class="rng"><span class="m" data-tex="y">y</span> from <input class="num" id="y0" type="number" step="0.5" value="-2" aria-label="y minimum"> to <input class="num" id="y1" type="number" step="0.5" value="2" aria-label="y maximum"></span>
+        </div>
+        <span class="k" id="params-k" hidden>Constants</span>
+        <div class="range-row" id="params" hidden></div>
+      </div>
+      <details class="syntax" open>
+        <summary>How the parser reads what you type</summary>
+        <table>
+          <tr><td><kbd>x^2</kbd>, <kbd>x^(y-1)</kbd>, <kbd>x²</kbd></td><td>Powers. Brackets are needed when the exponent has more than one symbol: <kbd>e^(xy)</kbd>, not <kbd>e^xy</kbd>.</td></tr>
+          <tr><td><kbd>3xy</kbd>, <kbd>3*x*y</kbd>, <kbd>(x+y)(x-y)</kbd></td><td>Products. Juxtaposition binds tighter than <kbd>/</kbd>, so <kbd>x/2y</kbd> means x ÷ (2y).</td></tr>
+          <tr><td><kbd>sin x</kbd>, <kbd>sin(xy)</kbd>, <kbd>sin^2 x</kbd></td><td>sin, cos, tan, sec, cosec, cot, sinh, cosh, tanh. Without brackets the function takes the following product, stopping at the next function.</td></tr>
+          <tr><td><kbd>tan^-1(y/x)</kbd>, <kbd>sin^-1 x</kbd></td><td>Inverse trig. <kbd>arctan</kbd> and <kbd>atan</kbd> also work.</td></tr>
+          <tr><td><kbd>log</kbd>, <kbd>ln</kbd>, <kbd>exp</kbd>, <kbd>sqrt</kbd>, <kbd>abs</kbd></td><td><kbd>log</kbd> and <kbd>ln</kbd> both mean the natural logarithm.</td></tr>
+          <tr><td><kbd>pi</kbd>, <kbd>e</kbd>, <kbd>a</kbd>, <kbd>k</kbd> …</td><td>π and e are numbers. Other letters are constants with a value box.</td></tr>
+        </table>
+      </details>
+    </div>
+    <div class="specimens">
+      <h3>Specimens</h3>
+      <p class="hint">Nos. 1–6 are the test problems in the ledger (§ V). Nos. 7–9 are shapes worth turning over.</p>
+      <ol class="spec-list" id="spec-list"></ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ II -->
+<section class="sec" id="plate" aria-labelledby="h-plate">
+  <span class="numeral" aria-hidden="true">II</span>
+  <div class="head-row">
+    <h2 id="h-plate">The surface <span class="pl">and its slopes</span></h2>
+    <p class="head-side">The ruled lines on the plate are the curves <span class="m" data-tex="x=\text{const}">x = const</span> and <span class="m" data-tex="y=\text{const}">y = const</span>. Along each, one variable moves and the other does not. That is the whole idea of a partial derivative. Drag to turn the plate.</p>
+  </div>
+  <div class="split-70">
+    <figure>
+      <div class="plate-frame"><canvas id="surf" tabindex="0" aria-label="Three-dimensional surface plot. Drag or use arrow keys to rotate."></canvas></div>
+      <div class="view-bar">
+        <button class="btn small" data-view="oblique">Oblique</button>
+        <button class="btn small" data-view="front">Along y</button>
+        <button class="btn small" data-view="side">Along x</button>
+        <button class="btn small" data-view="top">From above</button>
+        <button class="btn small" data-zoom="1.15" aria-label="Zoom in">+</button>
+        <button class="btn small" data-zoom="0.87" aria-label="Zoom out">−</button>
+        <span class="read" id="view-read"></span>
+      </div>
+      <figcaption id="cap-surf"></figcaption>
+    </figure>
+    <aside class="plate-side">
+      <fieldset>
+        <legend>Surface drawn</legend>
+        <div class="plate-pick" id="plate-pick"></div>
+      </fieldset>
+      <fieldset class="ovl">
+        <legend>Drawn through P</legend>
+        <label><input type="checkbox" id="o-traces" checked> <span class="swatch sw-x"></span><span class="swatch sw-y"></span> Sections through P</label>
+        <label><input type="checkbox" id="o-tan" checked> Tangent lines (slopes)</label>
+        <label><input type="checkbox" id="o-plane"> <span class="swatch sw-p"></span> Tangent plane</label>
+        <label><input type="checkbox" id="o-cont" checked> Level curves on the floor</label>
+      </fieldset>
+      <fieldset>
+        <legend>At the point P</legend>
+        <div class="probe-xy">
+          <label><span class="m" data-tex="x_0">x0</span> = <input class="num" id="px" type="number" step="0.1"></label>
+          <label><span class="m" data-tex="y_0">y0</span> = <input class="num" id="py" type="number" step="0.1"></label>
+        </div>
+        <table class="vals" id="vals" aria-describedby="vals-note"></table>
+        <p id="vals-note" style="font-size:12.5px;color:var(--ink-soft);margin:6px 0 0">The difference quotient uses h = 10⁻⁴ for first order and 10⁻³ for second order and never sees the formula. Expect agreement to five figures.</p>
+      </fieldset>
+    </aside>
+  </div>
+  <div class="split-40">
+    <figure>
+      <div class="plate-frame"><canvas id="plan" aria-label="Plan view with level curves. Click to move the point P."></canvas></div>
+      <figcaption id="cap-plan"></figcaption>
+      <div class="nature" id="nature"></div>
+    </figure>
+    <div class="traces">
+      <figure>
+        <div class="plate-frame"><canvas id="trx" class="trace-c" aria-label="Section of the surface along x through P"></canvas></div>
+        <figcaption id="cap-trx"></figcaption>
+      </figure>
+      <figure>
+        <div class="plate-frame"><canvas id="try" class="trace-c" aria-label="Section of the surface along y through P"></canvas></div>
+        <figcaption id="cap-try"></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ III -->
+<section class="board" id="working" aria-labelledby="h-work">
+  <span class="numeral" aria-hidden="true">III</span>
+  <h2 id="h-work">The working</h2>
+  <p class="sec-note">The rules from paper, in the order you would use them. The last line of each step is tidied: like terms collected, common factors pulled out, denominators combined. When two forms are equivalent the shorter one wins, so a result can be arranged differently from the textbook and still be right. § II checks each one numerically.</p>
+  <div class="split-30">
+    <nav class="d-index" aria-label="Choose a derivative">
+      <ol id="d-index" role="tablist"></ol>
+      <div class="checks" id="checks"></div>
+    </nav>
+    <article class="working" id="work" role="tabpanel" aria-live="polite"></article>
+  </div>
+</section>
+
+<!-- ============================================================ IV -->
+<section class="sec theory" id="theory" aria-labelledby="h-theory">
+  <span class="numeral" aria-hidden="true">IV</span>
+  <h2 id="h-theory">Theory, briefly</h2>
+  <div class="split-theory">
+    <div>
+      <h3>What a partial derivative measures</h3>
+      <p>For a function of two variables, the partial derivative with respect to <span class="m" data-tex="x">x</span> is the ordinary derivative taken while <span class="m" data-tex="y">y</span> is frozen:</p>
+      <div class="disp m" data-display="1" data-tex="\begin{aligned}\frac{\partial f}{\partial x}(x_0,y_0)&=\lim_{h\to 0}\frac{f(x_0+h,\,y_0)-f(x_0,\,y_0)}{h},\\[4pt] \frac{\partial f}{\partial y}(x_0,y_0)&=\lim_{k\to 0}\frac{f(x_0,\,y_0+k)-f(x_0,\,y_0)}{k}.\end{aligned}"></div>
+      <p>Geometrically, cut the surface <span class="m" data-tex="z=f(x,y)">z = f(x, y)</span> with the plane <span class="m" data-tex="y=y_0">y = y₀</span>. The cut is a curve <span class="m" data-tex="z=f(x,y_0)">z = f(x, y₀)</span>, and <span class="m" data-tex="f_x(x_0,y_0)">f_x(x₀, y₀)</span> is its slope at <span class="m" data-tex="x_0">x₀</span>. Figures 3 and 4 in § II draw exactly these two cuts and their tangent lines. The two tangent lines together span the tangent plane <span class="m" data-tex="z-z_0=f_x\,(x-x_0)+f_y\,(y-y_0)">z − z₀ = f_x(x − x₀) + f_y(y − y₀)</span>.</p>
+      <h3>Second order</h3>
+      <p>Differentiating again gives four second-order derivatives. <span class="m" data-tex="f_{xx}">f_xx</span> says how the x-slope changes as you move along x, which is the bending of the x-section. <span class="m" data-tex="f_{xy}">f_xy</span> says how the x-slope changes as you step sideways in y, which is the twist of the surface. Switch Plate II to <span class="m" data-tex="f_x">f_x</span> to see the slope itself drawn as a surface; its own slopes are then <span class="m" data-tex="f_{xx}">f_xx</span> and <span class="m" data-tex="f_{xy}">f_xy</span>.</p>
+      <h3>Why the two mixed derivatives agree</h3>
+      <p>Clairaut's (Schwarz's) theorem: if <span class="m" data-tex="f_{xy}">f_xy</span> and <span class="m" data-tex="f_{yx}">f_yx</span> exist and are continuous near a point, they are equal there. Every function in this unit satisfies the condition away from points where it is undefined, so the page computes both independently and reports whether they match. A mismatch would point to an error in the working, not a failure of the theorem.</p>
+      <h3>The rules do not change</h3>
+      <p>Power, product, quotient and chain rules carry over unchanged. The only new habit is bookkeeping: before each step, decide which letters are constants. That is the first line of every derivation in § III.</p>
+    </div>
+    <div class="side-notes">
+      <div class="sn"><b>Notation used here</b>
+        <span class="m" data-tex="f_x=\frac{\partial f}{\partial x},\; f_{xy}=(f_x)_y=\frac{\partial^2 f}{\partial y\,\partial x}">f_x = ∂f/∂x, f_xy = (f_x)_y</span>. Some books write the subscripts in the opposite order. For the functions in this unit the two mixed derivatives are equal, so the convention only matters when you are tracing a calculation.</div>
+      <div class="sn"><b>log means logₑ</b>
+        As in the syllabus textbooks, <span class="m" data-tex="\log x">log x</span> is the natural logarithm, so <span class="m" data-tex="\tfrac{d}{dx}\log x=\tfrac1x">d/dx log x = 1/x</span>.</div>
+      <div class="sn"><b>Laplace's equation</b>
+        A function with <span class="m" data-tex="f_{xx}+f_{yy}=0">f_xx + f_yy = 0</span> is called harmonic. Ledger problems 2, 3 and 6 are standard examples; the board in § III prints <span class="m" data-tex="f_{xx}+f_{yy}">f_xx + f_yy</span> for whatever you type.</div>
+      <div class="sn"><b>Stationary points</b>
+        Where <span class="m" data-tex="f_x=f_y=0">f_x = f_y = 0</span>, let <span class="m" data-tex="D=f_{xx}f_{yy}-f_{xy}^2">D = f_xx f_yy − f_xy²</span>.
+        <ol><li><span class="m" data-tex="D>0,\ f_{xx}>0">D &gt; 0, f_xx &gt; 0</span>: minimum</li><li><span class="m" data-tex="D>0,\ f_{xx}<0">D &gt; 0, f_xx &lt; 0</span>: maximum</li><li><span class="m" data-tex="D<0">D &lt; 0</span>: saddle point</li><li><span class="m" data-tex="D=0">D = 0</span>: the test says nothing</li></ol>
+        Try specimen 1 with P at (1, 1), then at (0, 0).</div>
+      <div class="sn"><b>How the page checks itself</b>
+        The formula is parsed into a tree, differentiated rule by rule, and simplified. Then each result is evaluated at P and compared with a central difference such as <span class="m" data-tex="\frac{f(x_0+h,y_0)-f(x_0-h,y_0)}{2h}">[f(x₀+h, y₀) − f(x₀−h, y₀)]/2h</span>, which never touches the algebra. The ledger repeats the comparison against answers worked by hand.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ V -->
+<section class="sec" id="ledger" aria-labelledby="h-ledger">
+  <span class="numeral" aria-hidden="true">V</span>
+  <h2 id="h-ledger">Test ledger</h2>
+  <p class="sec-note">Six standard Unit III problems. For each claim the engine's answer is subtracted from the hand-worked one and simplified, then both are evaluated at twelve random points. The stamps are computed each time the page loads.</p>
+  <div class="ledger-wrap">
+    <table class="ledger" id="ledger-table">
+      <thead><tr><th>No.</th><th>Problem</th><th>Claim</th><th>Worked by hand</th><th>Engine's answer</th><th>Difference</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="ledger-sum" id="ledger-sum"></p>
+</section>
+
+<footer class="colophon">
+  <div>
+    <p class="who">Swarit Khanang · Roll No. 26104B0053 · F.E. EXTC B</p>
+    <p>Mini project for Unit III, Partial Differentiation. December 2026.</p>
+  </div>
+  <div>
+    <p>Built with an AI coding assistant (Claude). The symbolic engine is plain JavaScript written for this page. Mathematics typeset with KaTeX. Type: IM Fell English and Spectral.</p>
+  </div>
+</footer>
+
+</div>
+<script>
+/* Partial derivative engine: parser, canonical simplifier, step-recording
+   differentiator, LaTeX + plain printers, numeric compiler.
+   Written for the Unit III mini project. No external dependencies. */
+(function (root) {
+'use strict';
+
+/* ---------------------------------------------------------------- numbers */
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a; }
+function lcm(a, b) { return a / gcd(a, b) * b; }
+const SAFE = 1e12;
+function mk(u) { u._c = true; return u; }
+function N(n, d) {
+  if (d === undefined) d = 1;
+  if (d === 0) return mk({ t: 'n', n: NaN, d: 1 });
+  if (!Number.isInteger(n) || !Number.isInteger(d)) return mk({ t: 'n', n: n / d, d: 1 });
+  if (d < 0) { n = -n; d = -d; }
+  const g = gcd(n, d) || 1; n /= g; d /= g;
+  if (Math.abs(n) > SAFE || d > SAFE) return mk({ t: 'n', n: n / d, d: 1 });
+  return mk({ t: 'n', n: n === 0 ? 0 : n, d: d });
+}
+const val = q => q.n / q.d;
+const isExact = q => Number.isInteger(q.n) && Number.isInteger(q.d);
+const isNum = u => u.t === 'n';
+const isZero = u => u.t === 'n' && u.n === 0;
+const isOne = u => u.t === 'n' && u.n === 1 && u.d === 1;
+function qadd(a, b) { return (isExact(a) && isExact(b)) ? N(a.n * b.d + b.n * a.d, a.d * b.d) : N(val(a) + val(b)); }
+function qmul(a, b) { return (isExact(a) && isExact(b)) ? N(a.n * b.n, a.d * b.d) : N(val(a) * val(b)); }
+function qneg(a) { return N(-a.n, a.d); }
+function qinv(a) { return N(a.d, a.n); }
+function qpow(a, k) {
+  if (!isExact(a)) return N(Math.pow(val(a), k));
+  if (a.n === 0 && k < 0) return null;
+  const r = k >= 0 ? N(Math.pow(a.n, k), Math.pow(a.d, k)) : N(Math.pow(a.d, -k), Math.pow(a.n, -k));
+  return r;
+}
+function numFromString(s) {
+  if (s.indexOf('.') < 0) return N(parseInt(s, 10));
+  const [ip, fp] = s.split('.');
+  const d = Math.pow(10, fp.length);
+  return N(parseInt((ip || '0') + fp, 10), d);
+}
+const ZERO = N(0), ONE = N(1), MONE = N(-1), TWO = N(2), HALF = N(1, 2);
+
+/* ---------------------------------------------------------- constructors */
+const sym = name => mk({ t: 's', name });
+const add = (...a) => ({ t: '+', a });
+const mul = (...a) => ({ t: '*', a });
+const pow = (b, e) => ({ t: '^', b, e });
+const fn = (name, a) => ({ t: 'f', name, a });
+const Dop = (v, a) => ({ t: 'D', v, a });
+const E_SYM = sym('e');
+
+/* ------------------------------------------------------------- utilities */
+function key(u) {
+  if (u._k) return u._k;
+  let k;
+  switch (u.t) {
+    case 'n': k = 'n' + u.n + '/' + u.d; break;
+    case 's': k = 's' + u.name; break;
+    case '^': k = '^(' + key(u.b) + ',' + key(u.e) + ')'; break;
+    case '*': k = '*(' + u.a.map(key).join(',') + ')'; break;
+    case '+': k = '+(' + u.a.map(key).join(',') + ')'; break;
+    case 'f': k = 'f' + u.name + '(' + key(u.a) + ')'; break;
+    case 'D': k = 'D' + u.v + '(' + key(u.a) + ')'; break;
+    case 'frac': k = 'Q(' + key(u.n) + ',' + key(u.d) + ')'; break;
+    default: k = '?';
+  }
+  u._k = k;
+  return k;
+}
+function size(u) {
+  switch (u.t) {
+    case 'n': return (isExact(u) && u.d !== 1) ? 2 : 1;
+    case 's': return 1;
+    case '^': return 1 + size(u.b) + size(u.e);
+    case 'f': return 1 + size(u.a);
+    case '*': case '+': { let s = 1; for (const x of u.a) s += size(x); return s; }
+    default: return 1;
+  }
+}
+function dep(u, v) {
+  switch (u.t) {
+    case 'n': return false;
+    case 's': return u.name === v;
+    case '^': return dep(u.b, v) || dep(u.e, v);
+    case 'f': return dep(u.a, v);
+    case '*': case '+': return u.a.some(x => dep(x, v));
+    default: return false;
+  }
+}
+function symbols(u, acc) {
+  acc = acc || new Set();
+  switch (u.t) {
+    case 's': if (u.name !== 'e' && u.name !== 'pi') acc.add(u.name); break;
+    case '^': symbols(u.b, acc); symbols(u.e, acc); break;
+    case 'f': symbols(u.a, acc); break;
+    case '*': case '+': u.a.forEach(x => symbols(x, acc)); break;
+  }
+  return acc;
+}
+const baseOf = u => u.t === '^' ? u.b : u;
+const expOf = u => u.t === '^' ? u.e : ONE;
+function rank(u) {
+  const b = baseOf(u), e = expOf(u);
+  if (b.t === 'n') return 3;
+  if (b.t === 's') {
+    if (b.name === 'e') return 3;
+    if (b.name === 'pi') return 1;
+    return e.t === 'n' ? 2 : 2.5;
+  }
+  if (b.t === 'f') return 4;
+  if (b.t === '+') return 5;
+  return 6;
+}
+function cmpStr(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
+function cmpFactor(p, q) {
+  const r = rank(p) - rank(q);
+  if (r) return r;
+  const bp = baseOf(p), bq = baseOf(q);
+  if (bp.t === 'f' && bq.t === 'f') return cmpStr(key(bp.a), key(bq.a)) || cmpStr(bp.name, bq.name) || cmpStr(key(p), key(q));
+  return cmpStr(key(bp), key(bq)) || cmpStr(key(p), key(q));
+}
+function splitCoef(u) {
+  if (u.t === 'n') return [u, null];
+  if (u.t === '*' && u.a[0].t === 'n') {
+    const rest = u.a.length === 2 ? u.a[1] : mk({ t: '*', a: u.a.slice(1) });
+    return [u.a[0], rest];
+  }
+  return [ONE, u];
+}
+function degree(u) {
+  const r = splitCoef(u)[1];
+  if (!r) return -1e9;
+  const fs = r.t === '*' ? r.a : [r];
+  let d = 0;
+  for (const f of fs) {
+    const b = baseOf(f), e = expOf(f);
+    if (b.t === 's' && (b.name === 'x' || b.name === 'y') && e.t === 'n') d += val(e);
+  }
+  return d;
+}
+function xdeg(u) {
+  const r = splitCoef(u)[1];
+  if (!r) return 0;
+  for (const f of (r.t === '*' ? r.a : [r])) { const b = baseOf(f), e = expOf(f); if (b.t === 's' && b.name === 'x' && e.t === 'n') return val(e); }
+  return 0;
+}
+function cmpTerm(p, q) {
+  const rp = splitCoef(p)[1], rq = splitCoef(q)[1];
+  if (!rp) return 1; if (!rq) return -1;
+  return (degree(q) - degree(p)) || (xdeg(q) - xdeg(p)) || cmpStr(key(rp), key(rq));
+}
+
+/* ------------------------------------------------------------ simplifier */
+function S(u) {
+  if (u._c) return u;
+  switch (u.t) {
+    case 'n': case 's': return mk(u);
+    case '+': return sAdd(u.a.map(S));
+    case '*': return sMul(u.a.map(S));
+    case '^': return sPow(S(u.b), S(u.e));
+    case 'f': return sFn(u.name, S(u.a));
+    default: return u;
+  }
+}
+function sAdd(list) {
+  let c = ZERO;
+  const groups = new Map();
+  const stack = list.slice();
+  while (stack.length) {
+    const t = stack.pop();
+    if (t.t === 'n') { c = qadd(c, t); continue; }
+    if (t.t === '+') { for (const g of t.a) stack.push(g); continue; }
+    if (t.t === '*' && t.a.length === 2 && t.a[0].t === 'n' && t.a[1].t === '+') {
+      for (const g of t.a[1].a) stack.push(sMul([t.a[0], g]));
+      continue;
+    }
+    const [k0, rest] = splitCoef(t);
+    const k = key(rest);
+    let g = groups.get(k);
+    if (!g) { g = { rest, coef: ZERO }; groups.set(k, g); }
+    g.coef = qadd(g.coef, k0);
+  }
+  const out = [];
+  for (const g of groups.values()) {
+    if (isZero(g.coef) || (!isExact(g.coef) && Math.abs(val(g.coef)) < 1e-14)) continue;
+    out.push(isOne(g.coef) ? g.rest : withCoef(g.coef, g.rest));
+  }
+  out.sort(cmpTerm);
+  if (!isZero(c)) out.push(c);
+  if (!out.length) return ZERO;
+  if (out.length === 1) return out[0];
+  return mk({ t: '+', a: out });
+}
+function withCoef(c, rest) {
+  if (rest.t === '*') return mk({ t: '*', a: [c].concat(rest.a) });
+  return mk({ t: '*', a: [c, rest] });
+}
+function sMul(list) {
+  let c = ONE;
+  const groups = new Map();
+  const stack = list.slice();
+  while (stack.length) {
+    const f = stack.pop();
+    if (f.t === 'n') { c = qmul(c, f); continue; }
+    if (f.t === '*') { for (const g of f.a) stack.push(g); continue; }
+    const base = baseOf(f), ex = expOf(f);
+    const k = key(base);
+    let g = groups.get(k);
+    if (!g) { g = { base, exps: [] }; groups.set(k, g); }
+    g.exps.push(ex);
+  }
+  if (isZero(c)) return ZERO;
+  const out = [];
+  let again = false;
+  for (const g of groups.values()) {
+    const e = g.exps.length === 1 ? g.exps[0] : sAdd(g.exps);
+    const p = sPow(g.base, e);
+    if (p.t === 'n') { c = qmul(c, p); continue; }
+    if (p.t === '*') again = true;
+    out.push(p);
+  }
+  if (again) return sMul([c].concat(out));
+  if (isZero(c)) return ZERO;
+  if (!out.length) return c;
+  out.sort(cmpFactor);
+  if (isOne(c) && out.length === 1) return out[0];
+  return mk({ t: '*', a: isOne(c) ? out : [c].concat(out) });
+}
+function isIntNum(e) { return e.t === 'n' && isExact(e) && e.d === 1; }
+function sPow(b, e) {
+  if (isZero(e)) return ONE;
+  if (isOne(e)) return b;
+  if (b.t === 'n') {
+    if (isOne(b)) return ONE;
+    if (isZero(b) && e.t === 'n' && val(e) > 0) return ZERO;
+    if (e.t === 'n') {
+      if (!isExact(b) || !isExact(e)) { const r = Math.pow(val(b), val(e)); if (isFinite(r)) return N(r); }
+      else if (e.d === 1) { const r = qpow(b, e.n); if (r) return r; }
+      else if (val(b) > 0) {
+        const r = Math.round(Math.pow(b.n, 1 / e.d)), s = Math.round(Math.pow(b.d, 1 / e.d));
+        if (Math.pow(r, e.d) === b.n && Math.pow(s, e.d) === b.d) return sPow(N(r, s), N(e.n));
+      }
+    }
+  }
+  if (b.t === '^') {
+    if (isIntNum(e)) return sPow(b.b, sMul([b.e, e]));
+    if (b.b.t === 's' && b.b.name === 'e') return sPow(b.b, sMul([b.e, e]));
+  }
+  if (b.t === '*' && isIntNum(e)) return sMul(b.a.map(f => sPow(f, e)));
+  if (b.t === 'f' && b.name === 'abs' && isIntNum(e) && e.n % 2 === 0) return sPow(b.a, e);
+  if (b.t === 's' && b.name === 'e' && e.t === 'f' && e.name === 'ln') return e.a;
+  return mk({ t: '^', b, e });
+}
+function sFn(name, a) {
+  if (a.t === 'n' && isExact(a)) {
+    const v = val(a);
+    if (v === 0) {
+      if (['sin', 'tan', 'asin', 'atan', 'sinh', 'tanh', 'abs'].indexOf(name) >= 0) return ZERO;
+      if (name === 'cos' || name === 'cosh' || name === 'sec') return ONE;
+    }
+    if (name === 'ln' && v === 1) return ZERO;
+    if (name === 'abs') return N(Math.abs(a.n), a.d);
+  }
+  if (name === 'ln' && a.t === 's' && a.name === 'e') return ONE;
+  if (name === 'ln' && a.t === '^' && a.b.t === 's' && a.b.name === 'e') return a.e;
+  return mk({ t: 'f', name, a });
+}
+
+/* ------------------------------------------- expansion / factoring / tidy */
+function expand(u) {
+  u = S(u);
+  switch (u.t) {
+    case '+': return sAdd(u.a.map(expand));
+    case '*': {
+      let acc = [[]];
+      for (const f of u.a) {
+        const fe = expand(f);
+        const ts = fe.t === '+' ? fe.a : [fe];
+        if (acc.length * ts.length > 160) return u;
+        const nx = [];
+        for (const L of acc) for (const t of ts) nx.push(L.concat([t]));
+        acc = nx;
+      }
+      return sAdd(acc.map(L => sMul(L)));
+    }
+    case '^': {
+      const b = expand(u.b);
+      if (b.t === '+' && isIntNum(u.e) && u.e.n >= 2 && u.e.n <= 5) {
+        let r = b;
+        for (let i = 1; i < u.e.n; i++) {
+          r = mulExpanded(r, b);
+          if (!r) return u;
+        }
+        return r;
+      }
+      return sPow(b, u.e);
+    }
+    default: return u;
+  }
+}
+function mulExpanded(A, B) {
+  const as = A.t === '+' ? A.a : [A], bs = B.t === '+' ? B.a : [B];
+  if (as.length * bs.length > 160) return null;
+  const out = [];
+  for (const a of as) for (const b of bs) out.push(sMul([a, b]));
+  return sAdd(out);
+}
+function termFactors(t) {
+  const [c, r] = splitCoef(t);
+  const m = new Map();
+  if (r) for (const f of (r.t === '*' ? r.a : [r])) m.set(key(baseOf(f)), { base: baseOf(f), e: expOf(f) });
+  return { c, m };
+}
+/* Pull out the numeric content and common factors of a sum. With
+   together=true, missing bases count as exponent 0, so negative powers
+   (denominators) are cleared over a common denominator. */
+function factorContent(u, together) {
+  if (u.t !== '+') return u;
+  const terms = u.a.map(termFactors);
+  let g = ONE;
+  if (terms.every(t => isExact(t.c))) {
+    let gn = 0, ld = 1;
+    for (const t of terms) { gn = gcd(gn, t.c.n); ld = lcm(ld, t.c.d); }
+    g = N(gn, ld);
+    if (terms.every(t => t.c.n < 0)) g = qneg(g);
+  }
+  const common = [];
+  const seen = new Set();
+  for (const t of terms) for (const [k, info] of t.m) {
+    if (seen.has(k)) continue;
+    seen.add(k);
+    let ex = null, ok = true, allPresent = true;
+    for (const o of terms) {
+      const f = o.m.get(k);
+      let e2;
+      if (!f) { allPresent = false; e2 = ZERO; } else e2 = f.e;
+      if (ex === null) { ex = e2; continue; }
+      const diff = sAdd([e2, sMul([MONE, ex])]);
+      if (diff.t !== 'n') { ok = false; break; }
+      if (val(diff) < 0) ex = e2;
+    }
+    if (!ok || ex === null || isZero(ex)) continue;
+    if (!allPresent) {
+      if (!together) continue;
+      if (!(ex.t === 'n' && val(ex) < 0)) continue;
+    }
+    common.push(sPow(info.base, ex));
+  }
+  if (isOne(g) && !common.length) return u;
+  const C = sMul([g].concat(common));
+  const Cinv = sPow(C, MONE);
+  let rem = sAdd(u.a.map(t => sMul([t, Cinv])));
+  rem = expand(rem);
+  if (rem.t === '+') rem = factorContent(rem, false);
+  return sMul([C, rem]);
+}
+function hasNegExpTerm(s) {
+  return s.a.some(t => { const r = splitCoef(t)[1]; if (!r) return false; return (r.t === '*' ? r.a : [r]).some(f => f.t === '^' && f.e.t === 'n' && val(f.e) < 0); });
+}
+const niceCache = new Map();
+function pickBest(u) {
+  const cands = [[u, 0]];
+  if (size(u) < 260) {
+    const E = expand(u);
+    cands.push([E, 0]);
+    for (const x of [u, E]) if (x.t === '+') { cands.push([factorContent(x, false), 1]); cands.push([factorContent(x, true), 1]); }
+  }
+  let best = u, bs = size(u);
+  for (const [c, bias] of cands) { const s = size(c); if (s + bias < bs) { best = c; bs = s; } }
+  return best;
+}
+function isPoly(u) {
+  switch (u.t) {
+    case 'n': return true;
+    case 's': return u.name !== 'e';
+    case '^': return u.b.t === 's' && u.b.name !== 'e' && isIntNum(u.e) && u.e.n > 0;
+    case '*': case '+': return u.a.every(isPoly);
+    default: return false;
+  }
+}
+function nice(u) {
+  const r = niceRec(u);
+  const E = expand(r);
+  if (E.t === '+' && isPoly(E) && size(E) <= size(r) + 3) return E;
+  return r;
+}
+function niceRec(u) {
+  u = S(u);
+  const k = key(u);
+  if (niceCache.has(k)) return niceCache.get(k);
+  let v;
+  switch (u.t) {
+    case '+': v = sAdd(u.a.map(niceRec)); break;
+    case '*': v = sMul(u.a.map(niceRec)); break;
+    case '^': {
+      let b = niceRec(u.b);
+      if (b.t === '+' && hasNegExpTerm(b)) b = factorContent(b, true);
+      v = sPow(b, niceRec(u.e));
+      break;
+    }
+    case 'f': v = sFn(u.name, niceRec(u.a)); break;
+    default: v = u;
+  }
+  const r = pickBest(v);
+  if (niceCache.size > 4000) niceCache.clear();
+  niceCache.set(k, r);
+  return r;
+}
+
+/* ---------------------------------------------------------------- parser */
+const FUNCS = ['arcsin', 'arccos', 'arctan', 'cosec', 'asin', 'acos', 'atan', 'sinh', 'cosh', 'tanh', 'sqrt',
+  'sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'exp', 'log', 'abs', 'ln'];
+const FUNC_ALIAS = { arcsin: 'asin', arccos: 'acos', arctan: 'atan', cosec: 'csc', log: 'ln' };
+class ParseError extends Error { constructor(msg, pos) { super(msg); this.pos = pos; } }
+function normalize(s) {
+  return String(s)
+    .replace(/[−–—]/g, '-').replace(/[×·∙⋅]/g, '*').replace(/÷/g, '/')
+    .replace(/π/g, 'pi').replace(/√/g, 'sqrt').replace(/⁻¹/g, '^-1')
+    .replace(/²/g, '^2').replace(/³/g, '^3').replace(/\*\*/g, '^')
+    .replace(/[{[]/g, '(').replace(/[}\]]/g, ')');
+}
+function tokenize(s) {
+  const toks = [];
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (/[0-9.]/.test(ch)) {
+      const m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+      if (!m) throw new ParseError('A lone “.” is not a number', i);
+      toks.push({ k: 'num', v: m[1], pos: i }); i += m[1].length; continue;
+    }
+    if (/[A-Za-z]/.test(ch)) {
+      let j = i;
+      while (j < s.length && /[A-Za-z]/.test(s[j])) j++;
+      const run = s.slice(i, j).toLowerCase();
+      let p = 0;
+      while (p < run.length) {
+        let hit = null;
+        for (const f of FUNCS) if (run.startsWith(f, p)) { hit = f; break; }
+        if (hit) { toks.push({ k: 'fn', v: FUNC_ALIAS[hit] || hit, pos: i + p }); p += hit.length; continue; }
+        if (run.startsWith('pi', p)) { toks.push({ k: 'id', v: 'pi', pos: i + p }); p += 2; continue; }
+        toks.push({ k: 'id', v: run[p], pos: i + p }); p++;
+      }
+      i = j; continue;
+    }
+    if ('+-*/^()'.indexOf(ch) >= 0) { toks.push({ k: 'op', v: ch, pos: i }); i++; continue; }
+    throw new ParseError('“' + ch + '” is not something this page understands', i);
+  }
+  return toks;
+}
+class Parser {
+  constructor(toks, len) { this.t = toks; this.i = 0; this.len = len; }
+  peek() { return this.t[this.i]; }
+  next() { return this.t[this.i++]; }
+  isOp(v) { const t = this.peek(); return !!t && t.k === 'op' && t.v === v; }
+  where() { const t = this.peek(); return t ? t.pos : this.len; }
+  parse() {
+    if (!this.t.length) throw new ParseError('Type a function of x and y', 0);
+    const e = this.expr();
+    if (this.i < this.t.length) throw new ParseError('Unexpected “' + this.peek().v + '”', this.peek().pos);
+    return e;
+  }
+  expr() {
+    let a = this.term();
+    while (this.isOp('+') || this.isOp('-')) {
+      const op = this.next().v, b = this.term();
+      a = op === '+' ? add(a, b) : add(a, mul(MONE, b));
+    }
+    return a;
+  }
+  term() {
+    let a = this.unary();
+    while (this.isOp('*') || this.isOp('/')) {
+      const op = this.next().v, b = this.unary();
+      a = op === '*' ? mul(a, b) : mul(a, pow(b, MONE));
+    }
+    return a;
+  }
+  unary() {
+    if (this.isOp('-')) { this.next(); return mul(MONE, this.unary()); }
+    if (this.isOp('+')) { this.next(); return this.unary(); }
+    return this.implicit();
+  }
+  startsPrimary() { const t = this.peek(); return !!t && (t.k === 'num' || t.k === 'id' || t.k === 'fn' || (t.k === 'op' && t.v === '(')); }
+  implicit() {
+    let a = this.power();
+    while (this.startsPrimary()) a = mul(a, this.power());
+    return a;
+  }
+  power() {
+    const b = this.primary();
+    if (this.isOp('^')) { this.next(); return pow(b, this.expUnary()); }
+    return b;
+  }
+  expUnary() {
+    if (this.isOp('-')) { this.next(); return mul(MONE, this.expUnary()); }
+    if (this.isOp('+')) { this.next(); return this.expUnary(); }
+    return this.power();
+  }
+  primary() {
+    const t = this.next();
+    if (!t) throw new ParseError('The expression stops too early', this.len);
+    if (t.k === 'num') return numFromString(t.v);
+    if (t.k === 'id') return sym(t.v);
+    if (t.k === 'op' && t.v === '(') {
+      if (this.isOp(')')) throw new ParseError('Empty brackets', t.pos);
+      const e = this.expr();
+      if (!this.isOp(')')) throw new ParseError('Missing “)”', this.where());
+      this.next();
+      return e;
+    }
+    if (t.k === 'fn') return this.func(t);
+    throw new ParseError('Unexpected “' + t.v + '”', t.pos);
+  }
+  func(t) {
+    let name = t.v, p = null;
+    if (this.isOp('^')) {
+      this.next();
+      const e = this.expUnary();
+      const ev = S(e);
+      if (ev.t === 'n' && val(ev) === -1) {
+        if (['sin', 'cos', 'tan'].indexOf(name) >= 0) name = 'a' + name;
+        else throw new ParseError('Only sin⁻¹, cos⁻¹ and tan⁻¹ are supported', t.pos);
+      } else p = e;
+    }
+    let arg;
+    if (this.isOp('(')) {
+      this.next();
+      if (this.isOp(')')) throw new ParseError(name + '( ) needs something inside', t.pos);
+      arg = this.expr();
+      if (!this.isOp(')')) throw new ParseError('Missing “)”', this.where());
+      this.next();
+    } else {
+      if (!this.startsPrimary() || this.peek().k === 'fn') throw new ParseError(t.v + ' needs an argument', t.pos);
+      arg = this.power();
+      while (this.startsPrimary() && this.peek().k !== 'fn') arg = mul(arg, this.power());
+    }
+    let node;
+    if (name === 'sqrt') node = pow(arg, HALF);
+    else if (name === 'exp') node = pow(E_SYM, arg);
+    else node = fn(name, arg);
+    if (p) node = pow(node, p);
+    return node;
+  }
+}
+function parse(str) {
+  const s = normalize(str);
+  const p = new Parser(tokenize(s), s.length);
+  return S(p.parse());
+}
+
+/* ------------------------------------------------------- differentiation */
+const RULE = {
+  sin: ['\\cos u', u => fn('cos', u)],
+  cos: ['-\\sin u', u => mul(MONE, fn('sin', u))],
+  tan: ['\\sec^{2} u', u => pow(fn('sec', u), TWO)],
+  sec: ['\\sec u\\tan u', u => mul(fn('sec', u), fn('tan', u))],
+  csc: ['-\\operatorname{cosec} u\\cot u', u => mul(MONE, fn('csc', u), fn('cot', u))],
+  cot: ['-\\operatorname{cosec}^{2} u', u => mul(MONE, pow(fn('csc', u), TWO))],
+  ln: ['\\frac{1}{u}', u => pow(u, MONE)],
+  asin: ['\\frac{1}{\\sqrt{1-u^{2}}}', u => pow(add(ONE, mul(MONE, pow(u, TWO))), N(-1, 2))],
+  acos: ['-\\frac{1}{\\sqrt{1-u^{2}}}', u => mul(MONE, pow(add(ONE, mul(MONE, pow(u, TWO))), N(-1, 2)))],
+  atan: ['\\frac{1}{1+u^{2}}', u => pow(add(ONE, pow(u, TWO)), MONE)],
+  sinh: ['\\cosh u', u => fn('cosh', u)],
+  cosh: ['\\sinh u', u => fn('sinh', u)],
+  tanh: ['\\frac{1}{\\cosh^{2} u}', u => pow(fn('cosh', u), N(-2))],
+  abs: ['\\frac{u}{|u|}', u => mul(u, pow(fn('abs', u), MONE))]
+};
+const FN_NAME = {
+  sin: '\\sin', cos: '\\cos', tan: '\\tan', sec: '\\sec', csc: '\\operatorname{cosec}', cot: '\\cot',
+  ln: '\\log', asin: '\\sin^{-1}', acos: '\\cos^{-1}', atan: '\\tan^{-1}', sinh: '\\sinh', cosh: '\\cosh', tanh: '\\tanh'
+};
+function rawMul() {
+  const fs = Array.prototype.slice.call(arguments).filter(f => !isOne(f));
+  if (!fs.length) return ONE;
+  if (fs.length === 1) return fs[0];
+  return { t: '*', a: fs, raw: true };
+}
+const rawAdd = a => ({ t: '+', a, raw: true });
+const frac = (n, d) => ({ t: 'frac', n, d });
+const neg = u => rawMul(MONE, u);
+
+function d(u, v) {
+  u = S(u);
+  if (!dep(u, v)) return { res: ZERO, step: { kind: 'const', u, v, res: ZERO, trivial: true, title: 'Contains no ' + v + ', so it is a constant here', lines: [ZERO], sub: [] } };
+  if (u.t === 's') return { res: ONE, step: { kind: 'var', u, v, res: ONE, trivial: true, title: 'Derivative of ' + v + ' with respect to itself', lines: [ONE], sub: [] } };
+  switch (u.t) {
+    case '+': return dSum(u, v);
+    case '*': return dProd(u, v);
+    case '^': return dPow(u, v);
+    case 'f': return dFn(u, v);
+  }
+  throw new Error('cannot differentiate');
+}
+function step(o) { o.sub = o.sub || []; o.trivial = !!o.trivial; return o; }
+function dSum(u, v) {
+  const parts = u.a.map(t => d(t, v));
+  const res = nice(sAdd(parts.map(p => p.res)));
+  return { res, step: step({ kind: 'sum', u, v, res, title: 'Sum rule: differentiate term by term', ruleTex: '\\frac{\\partial}{\\partial ' + v + '}(u\\pm w)=\\frac{\\partial u}{\\partial ' + v + '}\\pm\\frac{\\partial w}{\\partial ' + v + '}',
+    lines: [rawAdd(u.a.map(t => Dop(v, t))), rawAdd(parts.map(p => p.res)), res], sub: parts.map(p => p.step) }) };
+}
+function dProd(u, v) {
+  const consts = [], deps = [];
+  for (const f of u.a) (dep(f, v) ? deps : consts).push(f);
+  const C = consts.length ? sMul(consts) : ONE;
+  if (deps.length === 1) {
+    const inner = d(deps[0], v);
+    const res = nice(sMul([C, inner.res]));
+    const lines = [rawMul(C, Dop(v, deps[0]))];
+    if (inner.step.kind !== 'var') lines.push(rawMul(C, inner.res));
+    lines.push(res);
+    return { res, step: step({ kind: 'cmul', u, v, res, title: 'Constant multiple: the factor without ' + v + ' stays outside', ruleTex: '\\frac{\\partial}{\\partial ' + v + '}(c\\,u)=c\\,\\frac{\\partial u}{\\partial ' + v + '}', lines, sub: inner.step.kind === 'var' ? [] : [inner.step] }) };
+  }
+  const num = [], den = [];
+  for (const f of deps) {
+    if (f.t === '^' && f.e.t === 'n' && val(f.e) < 0) den.push(sPow(f.b, qneg(f.e))); else num.push(f);
+  }
+  if (num.length && den.length) {
+    const A = sMul(num), B = sMul(den);
+    const dA = d(A, v), dB = d(B, v);
+    const numer = sAdd([sMul([dA.res, B]), sMul([MONE, A, dB.res])]);
+    const res = nice(sMul([C, numer, sPow(B, N(-2))]));
+    const B2 = { t: '^', b: B, e: TWO, raw: true };
+    const l1 = rawMul(C, frac(rawAdd([rawMul(B, Dop(v, A)), neg(rawMul(A, Dop(v, B)))]), B2));
+    const l2 = rawMul(C, frac(rawAdd([rawMul(B, dA.res), neg(rawMul(A, dB.res))]), B2));
+    return { res, step: step({ kind: 'quot', u, v, res, title: 'Quotient rule: both top and bottom contain ' + v,
+      ruleTex: '\\frac{\\partial}{\\partial ' + v + '}\\left(\\frac{u}{w}\\right)=\\frac{w\\,u_' + v + '-u\\,w_' + v + '}{w^{2}}',
+      lines: [l1, l2, res], sub: [dA.step, dB.step] }) };
+  }
+  const U = deps[0], V = deps.length === 2 ? deps[1] : sMul(deps.slice(1));
+  const dU = d(U, v), dV = d(V, v);
+  const res = nice(sMul([C, sAdd([sMul([dU.res, V]), sMul([U, dV.res])])]));
+  const l1 = rawMul(C, rawAdd([rawMul(Dop(v, U), V), rawMul(U, Dop(v, V))]));
+  const l2 = rawMul(C, rawAdd([rawMul(dU.res, V), rawMul(U, dV.res)]));
+  return { res, step: step({ kind: 'prod', u, v, res, title: 'Product rule: two factors contain ' + v,
+    ruleTex: '\\frac{\\partial}{\\partial ' + v + '}(u\\,w)=u_' + v + '\\,w+u\\,w_' + v,
+    lines: [l1, l2, res], sub: [dU.step, dV.step] }) };
+}
+function dPow(u, v) {
+  const b = u.b, e = u.e, db = dep(b, v), de = dep(e, v);
+  if (db && !de) {
+    const inner = d(b, v);
+    const em1 = sAdd([e, MONE]);
+    const res = nice(sMul([e, sPow(b, em1), inner.res]));
+    if (b.t === 's') {
+      return { res, step: step({ kind: 'power', u, v, res, trivial: true, title: 'Power rule', ruleTex: '\\frac{d}{d' + v + '}' + v + '^{n}=n\\,' + v + '^{n-1}', lines: [res], sub: [] }) };
+    }
+    const pe = { t: '^', b, e: em1, raw: true };
+    const isRoot = e.t === 'n' && e.n === 1 && e.d === 2;
+    return { res, step: step({ kind: 'powchain', u, v, res, title: (isRoot ? 'Square root as a power ½' : 'Power rule') + ' with the chain rule',
+      ruleTex: '\\frac{\\partial}{\\partial ' + v + '}u^{n}=n\\,u^{n-1}\\,\\frac{\\partial u}{\\partial ' + v + '}',
+      lines: [rawMul(e, pe, Dop(v, b)), rawMul(e, pe, inner.res), res], sub: [inner.step] }) };
+  }
+  if (!db && de) {
+    const inner = d(e, v);
+    const isE = b.t === 's' && b.name === 'e';
+    const outer = isE ? u : sMul([u, sFn('ln', b)]);
+    const res = nice(sMul([outer, inner.res]));
+    const title = isE ? 'Exponential rule' + (e.t === 's' ? '' : ' with the chain rule') : 'Exponential with constant base' + (e.t === 's' ? '' : ', chain rule');
+    const ruleTex = isE ? '\\frac{\\partial}{\\partial ' + v + '}e^{u}=e^{u}\\,\\frac{\\partial u}{\\partial ' + v + '}' : '\\frac{\\partial}{\\partial ' + v + '}a^{u}=a^{u}\\log a\\,\\frac{\\partial u}{\\partial ' + v + '}';
+    const o = isE ? u : rawMul(u, fn('ln', b));
+    if (e.t === 's') return { res, step: step({ kind: 'exp', u, v, res, trivial: true, title, ruleTex, lines: [res], sub: [] }) };
+    return { res, step: step({ kind: 'exp', u, v, res, title, ruleTex, lines: [rawMul(o, Dop(v, e)), rawMul(o, inner.res), res], sub: [inner.step] }) };
+  }
+  const dE = d(e, v), dB = d(b, v);
+  const res = nice(sMul([u, sAdd([sMul([dE.res, sFn('ln', b)]), sMul([e, dB.res, sPow(b, MONE)])])]));
+  const l1 = rawMul(u, rawAdd([rawMul(Dop(v, e), fn('ln', b)), rawMul(e, frac(Dop(v, b), b))]));
+  const l2 = rawMul(u, rawAdd([rawMul(dE.res, fn('ln', b)), rawMul(e, frac(dB.res, b))]));
+  return { res, step: step({ kind: 'logdiff', u, v, res, title: 'Variable base and variable exponent: logarithmic differentiation',
+    ruleTex: '\\log F = w\\log u\\;\\Rightarrow\\;\\frac{\\partial F}{\\partial ' + v + '}=F\\left(w_' + v + '\\log u+\\frac{w\\,u_' + v + '}{u}\\right)',
+    lines: [l1, l2, res], sub: [dE.step, dB.step] }) };
+}
+function dFn(u, v) {
+  const a = u.a, r = RULE[u.name];
+  const outer = S(r[1](a));
+  const inner = d(a, v);
+  const res = nice(sMul([outer, inner.res]));
+  const ruleTex = '\\frac{d}{du}' + (u.name === 'abs' ? '|u|' : FN_NAME[u.name] + ' u') + '=' + r[0];
+  if (a.t === 's') return { res, step: step({ kind: 'fn', u, v, res, trivial: true, title: 'Standard derivative', ruleTex, lines: [res], sub: [] }) };
+  return { res, step: step({ kind: 'chain', u, v, res, title: 'Chain rule: outer function, then the inside',
+    ruleTex: ruleTex + ',\\quad \\frac{\\partial}{\\partial ' + v + '}f(u)=f\'(u)\\,\\frac{\\partial u}{\\partial ' + v + '}',
+    lines: [rawMul(outer, Dop(v, a)), rawMul(outer, inner.res), res], sub: [inner.step] }) };
+}
+
+/* ------------------------------------------------------------ LaTeX out */
+function fmtNum(x, sig) {
+  if (!isFinite(x)) return isNaN(x) ? 'undefined' : (x > 0 ? '∞' : '−∞');
+  if (x === 0) return '0';
+  sig = sig || 6;
+  const ax = Math.abs(x);
+  if (ax >= 1e6 || ax < 1e-4) {
+    const s = x.toExponential(sig - 2).replace(/\.?0+e/, 'e');
+    return s.replace('e+', 'e').replace('-', '−');
+  }
+  let s = Number(x.toPrecision(sig)).toString();
+  return s.replace('-', '−');
+}
+function numTex(q) {
+  if (!isExact(q)) return fmtNum(val(q)).replace('−', '-');
+  if (q.d === 1) return String(q.n);
+  return (q.n < 0 ? '-' : '') + '\\frac{' + Math.abs(q.n) + '}{' + q.d + '}';
+}
+function symTex(n) { return n === 'pi' ? '\\pi ' : n; }
+function isNegTerm(u) {
+  if (u.t === 'n') return val(u) < 0;
+  if (u.t === '*') return u.a[0].t === 'n' && val(u.a[0]) < 0;
+  if (u.t === 'frac') return isNegTerm(u.n);
+  return false;
+}
+function negTerm(u) {
+  if (u.t === 'n') return qneg(u);
+  if (u.t === 'frac') return { t: 'frac', n: negTerm(u.n), d: u.d };
+  const c = qneg(u.a[0]);
+  const rest = u.a.slice(1);
+  const a = isOne(c) ? rest : [c].concat(rest);
+  if (a.length === 1) return a[0];
+  return u.raw ? { t: '*', a, raw: true } : { t: '*', a };
+}
+function negAny(t) {
+  if (isNegTerm(t)) return negTerm(t);
+  if (t.t === 'n') return qneg(t);
+  if (t.t === '*' && t.a[0].t === 'n') return { t: '*', a: [qneg(t.a[0])].concat(t.a.slice(1)) };
+  return { t: '*', a: [MONE].concat(t.t === '*' ? t.a : [t]) };
+}
+function paren(s) { return '\\left(' + s + '\\right)'; }
+function T(u) {
+  switch (u.t) {
+    case 'n': return numTex(u);
+    case 's': return symTex(u.name);
+    case 'D': return u.a.t === 's' ? '\\frac{\\partial ' + u.a.name + '}{\\partial ' + u.v + '}' : '\\frac{\\partial}{\\partial ' + u.v + '}' + paren(T(u.a));
+    case 'f': return fnTex(u, null);
+    case '^': return powTex(u);
+    case '*': return u.raw ? rawMulTex(u) : mulTex(u);
+    case '+': return addTex(u);
+    case 'frac': return '\\frac{' + T(u.n) + '}{' + T(u.d) + '}';
+  }
+  return '?';
+}
+function addTex(u) {
+  let terms = u.a.slice();
+  if (!u.raw && isNegTerm(terms[0])) {
+    const i = terms.findIndex(t => !isNegTerm(t));
+    if (i > 0) { const p = terms.splice(i, 1)[0]; terms.unshift(p); }
+  }
+  let s = '';
+  terms.forEach((t, i) => {
+    const neg = i > 0 && isNegTerm(t);
+    const shown = neg ? negTerm(t) : t;
+    const tt = shown.t === '+' ? paren(T(shown)) : T(shown);
+    s += i === 0 ? tt : (neg ? ' - ' : ' + ') + tt;
+  });
+  return s;
+}
+function fnTex(f, p) {
+  const a = f.a;
+  if (f.name === 'abs') { const s = '\\left|' + T(a) + '\\right|'; return p ? s + '^{' + p + '}' : s; }
+  const simple = a.t === 's' || (a.t === 'n' && isExact(a) && a.d === 1 && a.n > 0);
+  const argS = simple ? ' ' + T(a) : paren(T(a));
+  const nm = FN_NAME[f.name];
+  if (!p) return nm + argS;
+  if (f.name === 'ln' || f.name[0] === 'a') return paren(nm + argS) + '^{' + p + '}';
+  return nm + '^{' + p + '}' + argS;
+}
+function expTex(e) {
+  if (e.t === 'n' && isExact(e) && e.d !== 1) return e.n + '/' + e.d;
+  return T(e);
+}
+function needsParenBase(b) {
+  if (b.t === 's') return false;
+  if (b.t === 'n') return !(isExact(b) && b.d === 1 && b.n >= 0);
+  if (b.t === 'f') return true;
+  return true;
+}
+function powTex(u) {
+  const b = u.b, e = u.e;
+  if (e.t === 'n' && isExact(e)) {
+    if (e.n === 1 && e.d === 2) return '\\sqrt{' + T(b) + '}';
+    if (e.n < 0 && !u.raw) {
+      const pe = qneg(e);
+      return '\\frac{1}{' + (isOne(pe) ? T(b) : powTex({ t: '^', b, e: pe })) + '}';
+    }
+    if (b.t === 'f' && e.d === 1 && e.n > 0) return fnTex(b, e.n);
+  }
+  if (b.t === 's' && b.name === 'e') return 'e^{' + T(e) + '}';
+  if (b.t === 'f' && b.name === 'abs') return T(b) + '^{' + expTex(e) + '}';
+  const bs = needsParenBase(b) ? paren(T(b)) : T(b);
+  return bs + '^{' + expTex(e) + '}';
+}
+function joinFactors(list, coefStr, signed) {
+  let s = coefStr || '';
+  const multi = list.length + (coefStr ? 1 : 0) + (signed ? 1 : 0) > 1;
+  let prevFnBare = false;
+  list.forEach((f, i) => {
+    let ft = (f.t === '+') ? (multi ? paren(T(f)) : T(f)) : T(f);
+    if (s && /^[0-9.]/.test(ft)) s += '\\cdot ';
+    else if (prevFnBare) s += '\\,';
+    s += ft;
+    const bareArg = g => g.t === 's' || g.t === 'n';
+    prevFnBare = (f.t === 'f' && bareArg(f.a) && f.name !== 'abs') || (f.t === '^' && f.b.t === 'f' && bareArg(f.b.a) && f.b.name !== 'abs');
+  });
+  return s;
+}
+function mulTex(u) {
+  let fs = u.a, sign = '', c = null;
+  if (fs[0].t === 'n') { c = fs[0]; fs = fs.slice(1); if (val(c) < 0) { sign = '-'; c = qneg(c); } }
+  const sums = fs.filter(f => f.t === '+');
+  if (sums.length === 1) {
+    const sm = sums[0];
+    const nNeg = sm.a.filter(isNegTerm).length, nPos = sm.a.length - nNeg;
+    if ((sign && nNeg >= nPos) || (!sign && nNeg > nPos)) {
+      const flipped = { t: '+', a: sm.a.map(negAny) };
+      fs = fs.map(f => f === sm ? flipped : f);
+      sign = sign ? '' : '-';
+    }
+  }
+  const numF = [], denF = [];
+  for (const f of fs) {
+    if (f.t === '^' && f.e.t === 'n' && val(f.e) < 0) {
+      const pe = qneg(f.e);
+      denF.push(isOne(pe) ? f.b : { t: '^', b: f.b, e: pe });
+    } else numF.push(f);
+  }
+  let cNum = '', cDen = '';
+  if (c) {
+    if (isExact(c)) { if (c.n !== 1) cNum = String(c.n); if (c.d !== 1) cDen = String(c.d); }
+    else cNum = numTex(c);
+  }
+  if (!denF.length && !cDen) {
+    if (!numF.length) return sign + (cNum || '1');
+    return sign + joinFactors(numF, cNum, !!sign);
+  }
+  const top = numF.length ? joinFactors(numF, cNum) : (cNum || '1');
+  const bot = joinFactors(denF, cDen);
+  return sign + '\\frac{' + top + '}{' + bot + '}';
+}
+function rawMulTex(u) {
+  let fs = u.a, s = '';
+  if (fs[0].t === 'n' && val(fs[0]) === -1 && fs.length > 1) { s = '-'; fs = fs.slice(1); }
+  return s + fs.map((f, i) => {
+    const t = T(f);
+    if (f.t === '+') return paren(t);
+    if (i > 0 && isNegTerm(f)) return paren(t);
+    return t;
+  }).join(' \\cdot ');
+}
+function tex(u) { return T(u); }
+
+/* --------------------------------------------------------- plain printer */
+function P(u, ctx) {
+  switch (u.t) {
+    case 'n': return isExact(u) ? (u.d === 1 ? String(u.n) : u.n + '/' + u.d) : fmtNum(val(u));
+    case 's': return u.name === 'pi' ? 'π' : u.name;
+    case 'f': {
+      const nm = { ln: 'log', asin: 'sin⁻¹', acos: 'cos⁻¹', atan: 'tan⁻¹', csc: 'cosec' }[u.name] || u.name;
+      return u.name === 'abs' ? '|' + P(u.a) + '|' : nm + '(' + P(u.a) + ')';
+    }
+    case '^': {
+      if (u.e.t === 'n' && u.e.n === 1 && u.e.d === 2) return '√(' + P(u.b) + ')';
+      const b = (u.b.t === 's' || (u.b.t === 'n' && u.b.n >= 0 && u.b.d === 1)) ? P(u.b) : '(' + P(u.b) + ')';
+      const e = (u.e.t === 's' || (u.e.t === 'n' && u.e.d === 1 && u.e.n >= 0)) ? P(u.e) : '(' + P(u.e) + ')';
+      return b + '^' + e;
+    }
+    case '*': return u.a.map(f => f.t === '+' ? '(' + P(f) + ')' : P(f)).join('·').replace(/^-1·/, '−');
+    case '+': return u.a.map((t, i) => { const s = P(t); return i === 0 ? s : (s[0] === '-' || s[0] === '−' ? ' − ' + s.slice(1) : ' + ' + s); }).join('');
+    case 'D': return '∂(' + P(u.a) + ')/∂' + u.v;
+    case 'frac': return '(' + P(u.n) + ')/(' + P(u.d) + ')';
+  }
+  return '?';
+}
+
+/* -------------------------------------------------------------- numerics */
+const FNS = {
+  sin: Math.sin, cos: Math.cos, tan: Math.tan, sec: x => 1 / Math.cos(x), csc: x => 1 / Math.sin(x),
+  cot: x => Math.cos(x) / Math.sin(x), ln: Math.log, asin: Math.asin, acos: Math.acos, atan: Math.atan,
+  sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, abs: Math.abs
+};
+function compile(u) {
+  switch (u.t) {
+    case 'n': { const v = val(u); return () => v; }
+    case 's': {
+      if (u.name === 'e') return () => Math.E;
+      if (u.name === 'pi') return () => Math.PI;
+      const nm = u.name; return env => env[nm];
+    }
+    case '+': { const fs = u.a.map(compile); return env => { let s = 0; for (let i = 0; i < fs.length; i++) s += fs[i](env); return s; }; }
+    case '*': { const fs = u.a.map(compile); return env => { let p = 1; for (let i = 0; i < fs.length; i++) p *= fs[i](env); return p; }; }
+    case '^': {
+      const fb = compile(u.b);
+      if (u.b.t === 's' && u.b.name === 'e') { const fe = compile(u.e); return env => Math.exp(fe(env)); }
+      if (u.e.t === 'n') {
+        const e = val(u.e);
+        if (e === 2) return env => { const b = fb(env); return b * b; };
+        if (e === -1) return env => 1 / fb(env);
+        if (e === 0.5) return env => Math.sqrt(fb(env));
+        if (isExact(u.e) && u.e.d % 2 === 1 && u.e.d > 1) {
+          const oddN = Math.abs(u.e.n) % 2 === 1;
+          return env => { const b = fb(env); if (b >= 0) return Math.pow(b, e); const r = Math.pow(-b, e); return oddN ? -r : r; };
+        }
+        return env => Math.pow(fb(env), e);
+      }
+      const fe = compile(u.e);
+      return env => Math.pow(fb(env), fe(env));
+    }
+    case 'f': { const fa = compile(u.a), F = FNS[u.name]; return env => F(fa(env)); }
+  }
+  return () => NaN;
+}
+
+/* ------------------------------------------------------------- top level */
+function analyse(str) {
+  const f = parse(str);
+  const fx = d(f, 'x'), fy = d(f, 'y');
+  const fxx = d(fx.res, 'x'), fxy = d(fx.res, 'y'), fyx = d(fy.res, 'x'), fyy = d(fy.res, 'y');
+  const lap = nice(sAdd([fxx.res, fyy.res]));
+  const mixedDiff = nice(sAdd([fxy.res, sMul([MONE, fyx.res])]));
+  const params = Array.from(symbols(f)).filter(s => s !== 'x' && s !== 'y').sort();
+  return { f, fx, fy, fxx, fxy, fyx, fyy, lap, mixedSame: isZero(mixedDiff) || key(fxy.res) === key(fyx.res), params };
+}
+
+const API = { parse, analyse, d, nice, S, expand, tex, plain: P, compile, key, size, fmtNum, ParseError, normalize, sym, N, val };
+if (typeof module !== 'undefined' && module.exports) module.exports = API;
+else root.PDE = API;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+(function () {
+'use strict';
+const E = window.PDE;
+const $ = s => document.querySelector(s);
+const $$ = s => Array.prototype.slice.call(document.querySelectorAll(s));
+
+/* ------------------------------------------------------------- palette */
+const C = { plaster: '#E2DFD6', ink: '#241E19', slate: '#26302C', ruling: '#3E6A4F', madder: '#8F2B22', brass: '#9A7634' };
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const RGB = {}; for (const k in C) RGB[k] = hex(C[k]);
+RGB.white = [255, 255, 255];
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a === undefined ? 1 : a) + ')';
+const FT = '"Spectral", Georgia, serif', FD = '"IM Fell English", Georgia, serif', FM = '"KaTeX_Math", "Spectral", Georgia, serif';
+/* Axis letters in the same italic as the typeset maths: base letter plus optional subscript. */
+function mathLabel(ctx, k, x, y, size, align) {
+  const base = k === 'z' || k === 'x' || k === 'y' || k === 'P' ? k : 'f';
+  const sub = base === 'f' && k !== 'f' ? k.slice(1) : '';
+  ctx.font = 'italic ' + size + 'px ' + FM;
+  const wb = ctx.measureText(base).width;
+  ctx.font = 'italic ' + Math.round(size * 0.68) + 'px ' + FM;
+  const ws = sub ? ctx.measureText(sub).width + 1 : 0;
+  const w = wb + ws;
+  const x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
+  const prevAlign = ctx.textAlign;
+  ctx.textAlign = 'left';
+  ctx.font = 'italic ' + size + 'px ' + FM; ctx.fillText(base, x0, y);
+  if (sub) { ctx.font = 'italic ' + Math.round(size * 0.68) + 'px ' + FM; ctx.fillText(sub, x0 + wb + 1, y + size * 0.28); }
+  ctx.textAlign = prevAlign;
+}
+const nw = h => '<span class="nw">' + h + '</span>';
+
+/* --------------------------------------------------------------- maths */
+function hasKatex() { return typeof window.katex !== 'undefined'; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function putTex(el, t, display, fallback) {
+  if (hasKatex()) { try { katex.render(t, el, { throwOnError: false, displayMode: !!display, strict: 'ignore' }); return; } catch (e) { /* fall through */ } }
+  el.textContent = fallback || t;
+}
+function texHTML(t, display, fallback) {
+  if (hasKatex()) { try { return katex.renderToString(t, { throwOnError: false, displayMode: !!display, strict: 'ignore' }); } catch (e) { /* fall through */ } }
+  return '<span>' + esc(fallback || t) + '</span>';
+}
+const nodeHTML = (n, display) => texHTML(E.tex(n), display, E.plain(n));
+const fmt = (x, s) => E.fmtNum(x, s || 5);
+const fmtTex = x => E.fmtNum(x, 4).replace('−', '-').replace(/e(-?\d+)/, '\\times 10^{$1}');
+
+/* ----------------------------------------------------------- specimens */
+const SPEC = [
+  { no: 1, src: 'x^3 + y^3 - 3a x y', dom: [-2, 2, -2, 2], P: [1.4, 0.6], params: { a: 1 }, tag: 'saddle at the origin, minimum at (a, a)' },
+  { no: 2, src: 'log(x^2 + y^2)', dom: [-2, 2, -2, 2], P: [1, 0.5], tag: 'harmonic; undefined at the origin' },
+  { no: 3, src: 'tan^-1(y/x)', dom: [0.1, 2, -2, 2], P: [1, 0.6], tag: 'harmonic; the polar angle θ for x > 0' },
+  { no: 4, src: 'x^y', dom: [0.1, 3, -2, 2], P: [1.5, 0.5], tag: 'variable base and variable exponent' },
+  { no: 5, src: 'e^(xy)', dom: [-1.5, 1.5, -1.5, 1.5], P: [0.6, 0.4], tag: 'the mixed derivative needs the product rule' },
+  { no: 6, src: 'e^x (x cos y - y sin y)', dom: [-2, 1, -3, 3], P: [0, 1], tag: 'harmonic; product and chain rules together' },
+  { no: 7, src: 'x^2 - y^2', dom: [-2, 2, -2, 2], P: [0.8, -0.5], tag: 'the plain saddle' },
+  { no: 8, src: 'sin x cos y', dom: [-3, 3, -3, 3], P: [0.7, 0.4], tag: 'egg-crate; nine stationary points in view' },
+  { no: 9, src: 'e^(-(x^2 + y^2))', dom: [-2, 2, -2, 2], P: [0.6, 0.3], tag: 'a single hill' }
+];
+const LEDGER = [
+  { no: 1, stmt: 'If $u = x^3 + y^3 - 3axy$, find $u_x$, $u_{xx}$ and $u_{xy}$.', claims: [
+    { lab: 'u_x', d: 'fx', hand: '3x^2 - 3a y', tex: '3x^2-3ay' },
+    { lab: 'u_{xx}', d: 'fxx', hand: '6x', tex: '6x' },
+    { lab: 'u_{xy}', d: 'fxy', hand: '-3a', tex: '-3a' }] },
+  { no: 2, stmt: 'If $u = \\log(x^2+y^2)$, find $u_{xx}$ and show that $u_{xx}+u_{yy}=0$.', claims: [
+    { lab: 'u_{xx}', d: 'fxx', hand: '2(y^2 - x^2)/(x^2 + y^2)^2', tex: '\\dfrac{2(y^2-x^2)}{(x^2+y^2)^2}' },
+    { lab: 'u_{xx}+u_{yy}', d: 'lap', hand: '0', tex: '0' }] },
+  { no: 3, stmt: 'If $u = \\tan^{-1}(y/x)$, find $u_x$ and $u_{xy}$, and verify that $u_{xx}+u_{yy}=0$.', claims: [
+    { lab: 'u_x', d: 'fx', hand: '-y/(x^2 + y^2)', tex: '-\\dfrac{y}{x^2+y^2}' },
+    { lab: 'u_{xy}', d: 'fxy', hand: '(y^2 - x^2)/(x^2 + y^2)^2', tex: '\\dfrac{y^2-x^2}{(x^2+y^2)^2}' },
+    { lab: 'u_{xx}+u_{yy}', d: 'lap', hand: '0', tex: '0' }] },
+  { no: 4, stmt: 'If $u = x^y$, show that $u_{xy} = u_{yx}$.', claims: [
+    { lab: 'u_{xy}', d: 'fxy', hand: 'x^(y-1) (1 + y log x)', tex: 'x^{y-1}(1+y\\log x)' },
+    { lab: 'u_{yx}', d: 'fyx', hand: 'x^(y-1) (1 + y log x)', tex: 'x^{y-1}(1+y\\log x)' }] },
+  { no: 5, stmt: 'If $u = e^{xy}$, find $u_{xx}$ and $u_{xy}$.', claims: [
+    { lab: 'u_{xx}', d: 'fxx', hand: 'y^2 e^(xy)', tex: 'y^2e^{xy}' },
+    { lab: 'u_{xy}', d: 'fxy', hand: 'e^(xy) (1 + xy)', tex: 'e^{xy}(1+xy)' }] },
+  { no: 6, stmt: 'If $u = e^x(x\\cos y - y\\sin y)$, find $u_x$ and show that $u_{xx}+u_{yy}=0$.', claims: [
+    { lab: 'u_x', d: 'fx', hand: 'e^x (x cos y - y sin y + cos y)', tex: 'e^x(x\\cos y-y\\sin y+\\cos y)' },
+    { lab: 'u_{xx}+u_{yy}', d: 'lap', hand: '0', tex: '0' }] }
+];
+
+/* ---------------------------------------------------------------- state */
+const KEYS = ['f', 'fx', 'fy', 'fxx', 'fxy', 'fyx', 'fyy'];
+const LAB = { f: 'f', fx: 'f_x', fy: 'f_y', fxx: 'f_{xx}', fxy: 'f_{xy}', fyx: 'f_{yx}', fyy: 'f_{yy}' };
+const PLAIN = { f: 'f', fx: 'fₓ', fy: 'f_y', fxx: 'fₓₓ', fxy: 'fₓᵧ', fyx: 'fᵧₓ', fyy: 'fᵧᵧ' };
+const SLOPES = { f: ['fx', 'fy'], fx: ['fxx', 'fxy'], fy: ['fyx', 'fyy'] };
+const DER = [
+  { k: 'fx', of: 'f', v: 'x', hold: 'y', leib: '\\frac{\\partial f}{\\partial x}' },
+  { k: 'fy', of: 'f', v: 'y', hold: 'x', leib: '\\frac{\\partial f}{\\partial y}' },
+  { k: 'fxx', of: 'fx', v: 'x', hold: 'y', leib: '\\frac{\\partial^2 f}{\\partial x^2}' },
+  { k: 'fxy', of: 'fx', v: 'y', hold: 'x', leib: '\\frac{\\partial^2 f}{\\partial y\\,\\partial x}' },
+  { k: 'fyx', of: 'fy', v: 'x', hold: 'y', leib: '\\frac{\\partial^2 f}{\\partial x\\,\\partial y}' },
+  { k: 'fyy', of: 'fy', v: 'y', hold: 'x', leib: '\\frac{\\partial^2 f}{\\partial y^2}' }
+];
+const PLATES = ['f', 'fx', 'fy', 'fxx', 'fxy', 'fyy'];
+const VIEWS = { oblique: { az: -2.3, el: 0.5 }, front: { az: 0, el: 0.06 }, side: { az: -Math.PI / 2, el: 0.06 }, top: { az: 0, el: 1.47 } };
+
+const state = {
+  src: '', A: null, dom: { x0: -2, x1: 2, y0: -2, y1: 2 }, P: { x: 1.4, y: 0.6 }, params: {},
+  plate: 'f', show: { traces: true, tan: true, plane: false, cont: true },
+  view: { az: -2.3, el: 0.5, zoom: 1 }, sel: 'fx', spec: 1
+};
+const env = {};
+let F = {};
+let gridCache = null;
+
+/* --------------------------------------------------------------- helpers */
+function lin(a, b, n) { const o = new Array(n); for (let i = 0; i < n; i++) o[i] = a + (b - a) * i / (n - 1); return o; }
+function niceStep(span, n) {
+  const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+  return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p;
+}
+function ticks(lo, hi, n) {
+  const st = niceStep(hi - lo, n), out = [];
+  for (let v = Math.ceil(lo / st - 1e-9) * st; v <= hi + st * 1e-9; v += st) out.push(Math.abs(v) < st * 1e-9 ? 0 : v);
+  return { list: out, step: st };
+}
+function fmtTick(v, step) {
+  const d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+  return v.toFixed(d).replace('-', '−');
+}
+function zRange(vals) {
+  const fin = [];
+  for (const v of vals) if (isFinite(v)) fin.push(v);
+  if (!fin.length) return null;
+  fin.sort((a, b) => a - b);
+  const n = fin.length, q = t => fin[Math.min(n - 1, Math.max(0, Math.round(t * (n - 1))))];
+  let lo = fin[0], hi = fin[n - 1], clipped = false;
+  /* Far-out fences: anything beyond 6 IQR of the middle half is treated as a blow-up, not shape. */
+  const q1 = q(0.25), q3 = q(0.75), iqr = q3 - q1;
+  if (iqr > 0) {
+    const flo = q1 - 6 * iqr, fhi = q3 + 6 * iqr;
+    if (lo < flo) { lo = Math.max(lo, q(0.01), flo); clipped = true; }
+    if (hi > fhi) { hi = Math.min(hi, q(0.99), fhi); clipped = true; }
+  }
+  if (hi - lo < 1e-9) { const m = Math.max(1, Math.abs(lo) * 0.5); lo -= m; hi += m; }
+  return { lo, hi, clipped };
+}
+function setupCanvas(cv) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  const W = Math.max(1, Math.round(w * dpr)), H = Math.max(1, Math.round(h * dpr));
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, W: w, H: h };
+}
+function line(ctx, a, b) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+function arrow(ctx, x0, y0, x1, y1, head) {
+  const a = Math.atan2(y1 - y0, x1 - x0);
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - head * Math.cos(a - 0.38), y1 - head * Math.sin(a - 0.38));
+  ctx.lineTo(x1 - head * Math.cos(a + 0.38), y1 - head * Math.sin(a + 0.38));
+  ctx.closePath(); ctx.fill();
+}
+function slopesAt(x, y) {
+  const s = SLOPES[state.plate];
+  if (s) return [F[s[0]](x, y), F[s[1]](x, y)];
+  const g = F[state.plate], h = 1e-4;
+  return [(g(x + h, y) - g(x - h, y)) / (2 * h), (g(x, y + h) - g(x, y - h)) / (2 * h)];
+}
+function plateTex(k) { return k === 'f' ? 'f' : LAB[k]; }
+
+/* ------------------------------------------------------------ analysis */
+function compileAll() {
+  F = {};
+  for (const k of KEYS) {
+    const c = E.compile(k === 'f' ? state.A.f : state.A[k].res);
+    F[k] = (x, y) => { env.x = x; env.y = y; return c(env); };
+  }
+  const cl = E.compile(state.A.lap);
+  F.lap = (x, y) => { env.x = x; env.y = y; return cl(env); };
+  gridCache = null;
+}
+function syncParams() {
+  const names = state.A ? state.A.params : [];
+  for (const n of names) if (!(n in state.params)) state.params[n] = 1;
+  for (const n of names) env[n] = state.params[n];
+  const box = $('#params'), k = $('#params-k');
+  box.hidden = k.hidden = !names.length;
+  const have = $$('#params input').map(i => i.dataset.p).join(',');
+  if (have === names.join(',')) { $$('#params input').forEach(i => { i.value = state.params[i.dataset.p]; }); return; }
+  box.innerHTML = '';
+  for (const n of names) {
+    const lab = document.createElement('label');
+    lab.innerHTML = '<span class="mm"></span> = ';
+    putTex(lab.querySelector('.mm'), n, false, n);
+    const inp = document.createElement('input');
+    inp.className = 'num'; inp.type = 'number'; inp.step = '0.1'; inp.value = state.params[n]; inp.dataset.p = n;
+    inp.setAttribute('aria-label', 'value of constant ' + n);
+    inp.addEventListener('input', () => {
+      const v = parseFloat(inp.value);
+      if (!isFinite(v)) return;
+      state.params[n] = v; env[n] = v; gridCache = null;
+      renderNumeric();
+    });
+    lab.appendChild(inp);
+    box.appendChild(lab);
+  }
+}
+function showError(err, src) {
+  const box = $('#err');
+  if (!err) { box.classList.remove('on'); box.innerHTML = ''; return; }
+  const pos = typeof err.pos === 'number' ? err.pos : -1;
+  const s = E.normalize(src);
+  let snip = '';
+  if (pos >= 0) snip = ' <code>' + esc(s.slice(Math.max(0, pos - 12), pos)) + '<b>' + esc(s.slice(pos, pos + 1) || ' ') + '</b>' + esc(s.slice(pos + 1, pos + 10)) + '</code>';
+  box.innerHTML = esc(err.message || 'Could not read that.') + (pos >= 0 ? ' at character ' + (pos + 1) + ':' + snip : '') + '<br><span style="color:var(--ink-soft)">The plates below still show the last function that parsed.</span>';
+  box.classList.add('on');
+}
+function setFunction(src, fromUser) {
+  let A;
+  try { A = E.analyse(src); }
+  catch (e) { showError(e, src); $('#readas').classList.add('stale'); return false; }
+  showError(null);
+  $('#readas').classList.remove('stale');
+  state.src = src; state.A = A;
+  syncParams();
+  compileAll();
+  putTex($('#readas'), 'f(x,y) = ' + E.tex(A.f), false, 'f(x, y) = ' + E.plain(A.f));
+  if (fromUser) { state.spec = 0; markSpecimen(); }
+  writeHash();
+  renderIndex();
+  renderWorking();
+  renderNumeric();
+  return true;
+}
+function writeHash() {
+  const d = state.dom;
+  const h = '#f=' + encodeURIComponent(state.src) + '&d=' + [d.x0, d.x1, d.y0, d.y1].join(',');
+  try { history.replaceState(null, '', h); } catch (e) { /* file:// in some browsers */ }
+}
+function readHash() {
+  const h = location.hash.slice(1);
+  if (!h) return null;
+  const out = {};
+  for (const part of h.split('&')) { const i = part.indexOf('='); if (i > 0) out[part.slice(0, i)] = decodeURIComponent(part.slice(i + 1)); }
+  return out.f ? out : null;
+}
+
+/* -------------------------------------------------------- numeric views */
+let raf = 0;
+const dirty = new Set();
+function schedule() { for (const a of arguments) dirty.add(a); if (!raf) raf = requestAnimationFrame(flush); }
+function flush() {
+  raf = 0;
+  const d = Array.from(dirty); dirty.clear();
+  if (!state.A) return;
+  for (const k of d) {
+    try {
+      if (k === 'surf') drawSurf();
+      else if (k === 'plan') drawPlan();
+      else if (k === 'trx') drawTrace('x');
+      else if (k === 'try') drawTrace('y');
+    } catch (e) { console.error(e); }
+  }
+}
+function renderNumeric() {
+  clampP();
+  renderProbe();
+  renderChecks();
+  schedule('surf', 'plan', 'trx', 'try');
+}
+function clampP() {
+  const d = state.dom;
+  state.P.x = Math.min(d.x1, Math.max(d.x0, state.P.x));
+  state.P.y = Math.min(d.y1, Math.max(d.y0, state.P.y));
+  $('#px').value = +state.P.x.toFixed(3);
+  $('#py').value = +state.P.y.toFixed(3);
+}
+
+/* ------------------------------------------------------------ 3D plate */
+function makeCam(W, H) {
+  const v = state.view, ca = Math.cos(v.az), sa = Math.sin(v.az), ce = Math.cos(v.el), se = Math.sin(v.el);
+  /* Fit the bounding box: width is the floor diagonal at any azimuth, height depends only on
+     elevation, so turning the plate never makes it breathe. */
+  const ZH = 0.72, mx = Math.min(58, W * 0.1), my = Math.min(38, H * 0.09);
+  const sc = Math.min((W - 2 * mx) / (2 * Math.SQRT2 * 1.06), (H - 2 * my) / (2 * (ZH * ce + Math.SQRT2 * se) * 1.06)) * v.zoom;
+  const cx = W / 2, cy = H / 2 + 4;
+  return {
+    ca, sa, ce, se,
+    p(X, Y, Z) {
+      const xr = X * ca - Y * sa, yr = X * sa + Y * ca;
+      const up = Z * ce + yr * se, dep = yr * ce - Z * se;
+      const k = 1 / (1 + dep * 0.09);
+      return [cx + xr * sc * k, cy - up * sc * k, dep];
+    }
+  };
+}
+function getGrid() {
+  const d = state.dom, key = [state.plate, d.x0, d.x1, d.y0, d.y1, state.src, JSON.stringify(state.params)].join('|');
+  if (gridCache && gridCache.key === key) return gridCache;
+  const N = 41, xs = lin(d.x0, d.x1, N), ys = lin(d.y0, d.y1, N), g = F[state.plate];
+  const G = [], flat = [];
+  for (let i = 0; i < N; i++) { const row = new Float64Array(N); for (let j = 0; j < N; j++) { const v = g(xs[i], ys[j]); row[j] = v; flat.push(v); } G.push(row); }
+  gridCache = { key, N, xs, ys, G, zr: zRange(flat) };
+  return gridCache;
+}
+function contourSegs(G, xs, ys, L, valid) {
+  const segs = [], nx = xs.length, ny = ys.length;
+  for (let i = 0; i < nx - 1; i++) for (let j = 0; j < ny - 1; j++) {
+    const a = G[i][j], b = G[i + 1][j], c = G[i + 1][j + 1], d = G[i][j + 1];
+    if (!valid(a) || !valid(b) || !valid(c) || !valid(d)) continue;
+    const idx = (a > L ? 1 : 0) | (b > L ? 2 : 0) | (c > L ? 4 : 0) | (d > L ? 8 : 0);
+    if (idx === 0 || idx === 15) continue;
+    const x0 = xs[i], x1 = xs[i + 1], y0 = ys[j], y1 = ys[j + 1];
+    const ip = (v1, v2, p1, p2) => { const t = (L - v1) / (v2 - v1); return [p1[0] + (p2[0] - p1[0]) * t, p1[1] + (p2[1] - p1[1]) * t]; };
+    const e = {};
+    if ((a > L) !== (b > L)) e.b = ip(a, b, [x0, y0], [x1, y0]);
+    if ((b > L) !== (c > L)) e.r = ip(b, c, [x1, y0], [x1, y1]);
+    if ((c > L) !== (d > L)) e.t = ip(c, d, [x1, y1], [x0, y1]);
+    if ((d > L) !== (a > L)) e.l = ip(d, a, [x0, y1], [x0, y0]);
+    const ks = Object.keys(e);
+    if (ks.length === 2) segs.push([e[ks[0]], e[ks[1]]]);
+    else if (ks.length === 4) {
+      const mid = (a + b + c + d) / 4;
+      if ((mid > L) === (a > L)) { segs.push([e.b, e.r]); segs.push([e.t, e.l]); }
+      else { segs.push([e.l, e.b]); segs.push([e.r, e.t]); }
+    }
+  }
+  return segs;
+}
+const TOP_L = mix(RGB.plaster, RGB.white, 0.6), TOP_D = mix(RGB.plaster, RGB.slate, 0.62);
+const BOT_L = mix(RGB.ruling, RGB.plaster, 0.55), BOT_D = mix(RGB.ruling, RGB.slate, 0.55);
+const LIGHT = (() => { const v = [-0.45, 0.8, -0.4], n = Math.hypot(v[0], v[1], v[2]); return v.map(x => x / n); })();
+
+function drawSurf() {
+  const cv = $('#surf');
+  const { ctx, W, H } = setupCanvas(cv);
+  const gd = getGrid(), zr = gd.zr, d = state.dom;
+  updateViewRead();
+  if (!zr) {
+    ctx.fillStyle = C.madder; ctx.font = 'italic 17px ' + FT; ctx.textAlign = 'center';
+    ctx.fillText('Nothing finite to draw in this domain.', W / 2, H / 2);
+    $('#cap-surf').textContent = 'Fig. 1. The function has no finite values on this grid. Try another domain.';
+    return;
+  }
+  const { N, xs, ys, G } = gd;
+  const ZH = 0.72, zF = -ZH;
+  const xm = (d.x0 + d.x1) / 2, xh = (d.x1 - d.x0) / 2, ym = (d.y0 + d.y1) / 2, yh = (d.y1 - d.y0) / 2;
+  const zm = (zr.lo + zr.hi) / 2, zh = (zr.hi - zr.lo) / 2;
+  const nX = x => (x - xm) / xh, nY = y => (y - ym) / yh, nZ = z => (z - zm) / zh * ZH;
+  const inR = z => isFinite(z) && z >= zr.lo - 1e-12 && z <= zr.hi + 1e-12;
+  const cam = makeCam(W, H);
+
+  /* floor */
+  const fc = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(p => cam.p(p[0], p[1], zF));
+  ctx.fillStyle = 'rgba(255,255,255,.24)';
+  ctx.beginPath(); fc.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+  const tx = ticks(d.x0, d.x1, 5), ty = ticks(d.y0, d.y1, 5);
+  ctx.strokeStyle = rgba(RGB.ruling, 0.30); ctx.lineWidth = 0.7;
+  for (const t of tx.list) line(ctx, cam.p(nX(t), -1, zF), cam.p(nX(t), 1, zF));
+  for (const t of ty.list) line(ctx, cam.p(-1, nY(t), zF), cam.p(1, nY(t), zF));
+  if (state.show.cont) {
+    const lv = ticks(zr.lo, zr.hi, 11);
+    ctx.strokeStyle = rgba(RGB.ruling, 0.85); ctx.lineWidth = 0.95;
+    ctx.beginPath();
+    for (const L of lv.list) {
+      if (L <= zr.lo || L >= zr.hi) continue;
+      for (const s of contourSegs(G, xs, ys, L, inR)) {
+        const a = cam.p(nX(s[0][0]), nY(s[0][1]), zF), b = cam.p(nX(s[1][0]), nY(s[1][1]), zF);
+        ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+      }
+    }
+    ctx.stroke();
+  }
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 1;
+  ctx.beginPath(); fc.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
+
+  /* z axis at the farthest floor corner */
+  let bi = 0; fc.forEach((p, i) => { if (p[2] > fc[bi][2]) bi = i; });
+  const BC = [[-1, -1], [1, -1], [1, 1], [-1, 1]][bi];
+  const zb = cam.p(BC[0], BC[1], zF), zt = cam.p(BC[0], BC[1], ZH);
+  const cen = cam.p(0, 0, zF);
+  const showZ = state.view.el < 1.2;
+  if (showZ) {
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 0.9; line(ctx, zb, zt);
+  const tz = ticks(zr.lo, zr.hi, 5), leftSide = zb[0] < cen[0];
+  ctx.font = '11.5px ' + FT; ctx.fillStyle = 'rgba(36,30,25,.78)';
+  ctx.textAlign = leftSide ? 'right' : 'left'; ctx.textBaseline = 'middle';
+  for (const t of tz.list) {
+    const p = cam.p(BC[0], BC[1], nZ(t));
+    const dx = leftSide ? -1 : 1;
+    line(ctx, p, [p[0] + 4 * dx, p[1]]);
+    ctx.fillText(fmtTick(t, tz.step), p[0] + 7 * dx, p[1]);
+  }
+  ctx.fillStyle = C.ink; ctx.textBaseline = 'bottom';
+  mathLabel(ctx, state.plate === 'f' ? 'z' : state.plate, zt[0], zt[1] - 8, 19, 'center');
+  }
+
+  /* draw list */
+  const items = [];
+  const P3 = [];
+  for (let i = 0; i < N; i++) { const r = []; for (let j = 0; j < N; j++) { const z = G[i][j]; r.push(inR(z) ? cam.p(nX(xs[i]), nY(ys[j]), nZ(z)) : null); } P3.push(r); }
+  const { ca, sa, ce, se } = cam;
+  for (let i = 0; i < N - 1; i++) for (let j = 0; j < N - 1; j++) {
+    const p00 = P3[i][j], p10 = P3[i + 1][j], p11 = P3[i + 1][j + 1], p01 = P3[i][j + 1];
+    if (!p00 || !p10 || !p11 || !p01) continue;
+    const X0 = nX(xs[i]), X1 = nX(xs[i + 1]), Y0 = nY(ys[j]), Y1 = nY(ys[j + 1]);
+    const v1 = [X1 - X0, Y1 - Y0, nZ(G[i + 1][j + 1]) - nZ(G[i][j])];
+    const v2 = [X0 - X1, Y1 - Y0, nZ(G[i][j + 1]) - nZ(G[i + 1][j])];
+    let nx = v1[1] * v2[2] - v1[2] * v2[1], ny = v1[2] * v2[0] - v1[0] * v2[2], nz = v1[0] * v2[1] - v1[1] * v2[0];
+    const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+    const nxr = nx * ca - ny * sa, nyr = nx * sa + ny * ca, nup = nz * ce + nyr * se, ndep = nyr * ce - nz * se;
+    const dot = nxr * LIGHT[0] + nup * LIGHT[1] + ndep * LIGHT[2];
+    const facing = ndep < 0;
+    const sh = 0.22 + 0.78 * Math.abs(dot);
+    const col = facing ? mix(TOP_D, TOP_L, sh) : mix(BOT_D, BOT_L, sh);
+    items.push({ k: 0, d: (p00[2] + p10[2] + p11[2] + p01[2]) / 4, p: [p00, p10, p11, p01], c: 'rgb(' + col.join(',') + ')',
+      ex: j % 2 === 0, ey: i % 2 === 0, ex2: j + 1 === N - 1, ey2: i + 1 === N - 1 });
+  }
+
+  /* overlays through P */
+  const P = state.P, g = F[state.plate], gP = g(P.x, P.y);
+  const pushSeg = (a, b, col, lw, dash, bias) => items.push({ k: 1, d: (a[2] + b[2]) / 2 - bias, a, b, col, lw, dash });
+  const trace = (dir, col) => {
+    const M = 110; let prev = null;
+    for (let m = 0; m < M; m++) {
+      const t = dir === 'x' ? d.x0 + (d.x1 - d.x0) * m / (M - 1) : d.y0 + (d.y1 - d.y0) * m / (M - 1);
+      const x = dir === 'x' ? t : P.x, y = dir === 'x' ? P.y : t, z = g(x, y);
+      const cur = inR(z) ? cam.p(nX(x), nY(y), nZ(z)) : null;
+      if (cur && prev) pushSeg(prev, cur, col, 2.3, null, 0.05);
+      prev = cur;
+    }
+  };
+  if (state.show.traces) { trace('x', C.madder); trace('y', C.ruling); }
+  const sl = slopesAt(P.x, P.y);
+  const okP = inR(gP);
+  if (okP && state.show.plane && isFinite(sl[0]) && isFinite(sl[1])) {
+    const Lx = 0.2 * (d.x1 - d.x0), Ly = 0.2 * (d.y1 - d.y0), n = 6;
+    const pt = (u, v) => { const x = P.x + u * Lx, y = P.y + v * Ly; return cam.p(nX(x), nY(y), nZ(gP + sl[0] * u * Lx + sl[1] * v * Ly)); };
+    /* ruled like the surface, so it reads as an engraved plane rather than a tinted overlay */
+    const rule = (f, lw, col) => { for (let m = 0; m < 10; m++) { const a = f(-1 + 2 * m / 10), b = f(-1 + 2 * (m + 1) / 10); pushSeg(a, b, col, lw, null, 0.04); } };
+    for (let r = 1; r < n * 2; r++) {
+      const c = -1 + r / n;
+      rule(t => pt(t, c), 0.8, rgba(RGB.brass, 0.85));
+      rule(t => pt(c, t), 0.8, rgba(RGB.brass, 0.85));
+    }
+    rule(t => pt(t, -1), 1.6, C.brass); rule(t => pt(t, 1), 1.6, C.brass); rule(t => pt(-1, t), 1.6, C.brass); rule(t => pt(1, t), 1.6, C.brass);
+  }
+  if (okP && state.show.tan) {
+    const L = 0.24;
+    const tl = (dir, s, col) => {
+      if (!isFinite(s)) return;
+      const span = dir === 'x' ? (d.x1 - d.x0) : (d.y1 - d.y0);
+      for (let m = 0; m < 10; m++) {
+        const ts = [-L + 2 * L * m / 10, -L + 2 * L * (m + 1) / 10].map(u => u * span);
+        const ps = ts.map(t => dir === 'x' ? cam.p(nX(P.x + t), nY(P.y), nZ(gP + s * t)) : cam.p(nX(P.x), nY(P.y + t), nZ(gP + s * t)));
+        pushSeg(ps[0], ps[1], col, 1.5, [5, 3], 0.07);
+      }
+    };
+    tl('x', sl[0], C.ink); tl('y', sl[1], C.ink);
+  }
+  if (okP) {
+    const pp = cam.p(nX(P.x), nY(P.y), nZ(gP)), pf = cam.p(nX(P.x), nY(P.y), zF);
+    for (let m = 0; m < 8; m++) {
+      const z0 = zF + (nZ(gP) - zF) * m / 8, z1 = zF + (nZ(gP) - zF) * (m + 1) / 8;
+      pushSeg(cam.p(nX(P.x), nY(P.y), z0), cam.p(nX(P.x), nY(P.y), z1), 'rgba(36,30,25,.55)', 0.9, [2, 3], 0.02);
+    }
+    items.push({ k: 3, d: pp[2] - 0.25, p: pp });
+    items.push({ k: 4, d: pf[2] - 0.01, p: pf });
+  }
+
+  items.sort((a, b) => b.d - a.d);
+  ctx.lineJoin = 'round';
+  for (const it of items) {
+    if (it.k === 0 || it.k === 2) {
+      const p = it.p;
+      ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]); ctx.lineTo(p[1][0], p[1][1]); ctx.lineTo(p[2][0], p[2][1]); ctx.lineTo(p[3][0], p[3][1]); ctx.closePath();
+      ctx.fillStyle = it.c; ctx.fill();
+      if (it.k === 0) {
+        ctx.strokeStyle = it.c; ctx.lineWidth = 0.7; ctx.setLineDash([]); ctx.stroke();
+        ctx.strokeStyle = 'rgba(36,30,25,.52)'; ctx.lineWidth = 0.55;
+        ctx.beginPath();
+        if (it.ex) { ctx.moveTo(p[0][0], p[0][1]); ctx.lineTo(p[1][0], p[1][1]); }
+        if (it.ey) { ctx.moveTo(p[0][0], p[0][1]); ctx.lineTo(p[3][0], p[3][1]); }
+        if (it.ex2) { ctx.moveTo(p[3][0], p[3][1]); ctx.lineTo(p[2][0], p[2][1]); }
+        if (it.ey2) { ctx.moveTo(p[1][0], p[1][1]); ctx.lineTo(p[2][0], p[2][1]); }
+        ctx.stroke();
+      }
+    } else if (it.k === 1) {
+      ctx.strokeStyle = it.col; ctx.lineWidth = it.lw; ctx.setLineDash(it.dash || []);
+      ctx.beginPath(); ctx.moveTo(it.a[0], it.a[1]); ctx.lineTo(it.b[0], it.b[1]); ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (it.k === 3) {
+      ctx.fillStyle = C.brass; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(it.p[0], it.p[1], 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = C.ink; ctx.textBaseline = 'bottom';
+      mathLabel(ctx, 'P', it.p[0] + 8, it.p[1] - 4, 17, 'left');
+    } else if (it.k === 4) {
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1;
+      line(ctx, [it.p[0] - 4, it.p[1]], [it.p[0] + 4, it.p[1]]); line(ctx, [it.p[0], it.p[1] - 3], [it.p[0], it.p[1] + 3]);
+    }
+  }
+
+  /* x and y scales along the nearer floor edges */
+  const placed = [];
+  const axisLabels = (dir) => {
+    const edges = dir === 'x' ? [-1, 1] : [-1, 1];
+    let best = null;
+    for (const e of edges) {
+      const m = dir === 'x' ? cam.p(0, e, zF) : cam.p(e, 0, zF);
+      if (!best || m[2] < best.d) best = { e, d: m[2] };
+    }
+    const tk = dir === 'x' ? tx : ty;
+    ctx.font = '11.5px ' + FT; ctx.fillStyle = 'rgba(36,30,25,.78)'; ctx.strokeStyle = C.ink; ctx.lineWidth = 0.9;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const t of tk.list) {
+      const p = dir === 'x' ? cam.p(nX(t), best.e, zF) : cam.p(best.e, nY(t), zF);
+      const o = dir === 'x' ? cam.p(nX(t), best.e * 1.13, zF) : cam.p(best.e * 1.13, nY(t), zF);
+      const vx = o[0] - p[0], vy = o[1] - p[1], vl = Math.hypot(vx, vy) || 1;
+      line(ctx, p, [p[0] + vx / vl * 4, p[1] + vy / vl * 4]);
+      const lx = p[0] + vx / vl * 15, ly = p[1] + vy / vl * 13;
+      if (placed.some(q => Math.hypot(q[0] - lx, q[1] - ly) < 22)) continue;
+      placed.push([lx, ly]);
+      ctx.fillText(fmtTick(t, tk.step), lx, ly);
+    }
+    const mid = dir === 'x' ? cam.p(0, best.e, zF) : cam.p(best.e, 0, zF);
+    const out = dir === 'x' ? cam.p(0, best.e * 1.4, zF) : cam.p(best.e * 1.4, 0, zF);
+    const vx = out[0] - mid[0], vy = out[1] - mid[1], vl = Math.hypot(vx, vy) || 1;
+    ctx.fillStyle = C.ink;
+    mathLabel(ctx, dir, mid[0] + vx / vl * 36, mid[1] + vy / vl * 32, 20, 'center');
+  };
+  axisLabels('x'); axisLabels('y');
+
+  /* caption */
+  const pt = plateTex(state.plate);
+  const capTex = state.plate === 'f' ? 'z = ' + E.tex(state.A.f) : 'z = ' + pt + ' = ' + E.tex(state.A[state.plate].res);
+  const dTex = fmtTex(d.x0) + '\\le x\\le ' + fmtTex(d.x1) + ',\\; ' + fmtTex(d.y0) + '\\le y\\le ' + fmtTex(d.y1);
+  $('#cap-surf').innerHTML = '<span class="fig">Fig. 1.</span> ' + texHTML(capTex, false, E.plain(state.A.f)) + ' over ' + texHTML(dTex) + '. ' +
+    (zr.clipped ? 'Heights clipped to ' + fmt(zr.lo, 3) + ' … ' + fmt(zr.hi, 3) + '; the gaps are where the surface leaves that band or is undefined.' :
+      'Heights ' + fmt(zr.lo, 3) + ' to ' + fmt(zr.hi, 3) + '.') +
+    (state.show.traces ? ' Red: section through P along x. Green: along y.' : '');
+}
+function updateViewRead() {
+  const v = state.view;
+  const deg = r => Math.round(((r * 180 / Math.PI) % 360 + 540) % 360 - 180);
+  $('#view-read').textContent = 'azimuth ' + deg(v.az) + '°, elevation ' + Math.round(v.el * 180 / Math.PI) + '°';
+}
+
+/* --------------------------------------------------------- plan (Fig. 2) */
+let planMap = null;
+function drawPlan() {
+  const cv = $('#plan');
+  const { ctx, W, H } = setupCanvas(cv);
+  const d = state.dom, g = F[state.plate];
+  const m = { l: 46, r: 14, t: 14, b: 36 };
+  const sx = d.x1 - d.x0, sy = d.y1 - d.y0;
+  const s = Math.min((W - m.l - m.r) / sx, (H - m.t - m.b) / sy);
+  const pw = sx * s, ph = sy * s;
+  const ox = m.l + (W - m.l - m.r - pw) / 2, oy = m.t + (H - m.t - m.b - ph) / 2;
+  const X = x => ox + (x - d.x0) * s, Y = y => oy + ph - (y - d.y0) * s;
+  planMap = { ox, oy, pw, ph, s, d };
+  const M = 96, xs = lin(d.x0, d.x1, M), ys = lin(d.y0, d.y1, M), G = [], flat = [];
+  for (let i = 0; i < M; i++) { const r = new Float64Array(M); for (let j = 0; j < M; j++) { r[j] = g(xs[i], ys[j]); flat.push(r[j]); } G.push(r); }
+  const zr = zRange(flat);
+  if (zr) {
+    const off = document.createElement('canvas'); off.width = M; off.height = M;
+    const oc = off.getContext('2d'), img = oc.createImageData(M, M);
+    const lo = mix(RGB.plaster, RGB.white, 0.6), hi = mix(RGB.plaster, RGB.brass, 0.5);
+    for (let i = 0; i < M; i++) for (let j = 0; j < M; j++) {
+      const v = G[i][j], o = ((M - 1 - j) * M + i) * 4;
+      if (!isFinite(v) || v < zr.lo || v > zr.hi) { img.data[o + 3] = 0; continue; }
+      const t = (v - zr.lo) / (zr.hi - zr.lo), c = mix(lo, hi, t);
+      img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+    }
+    oc.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(off, ox - s * sx / (2 * (M - 1)), oy - s * sy / (2 * (M - 1)), pw * M / (M - 1), ph * M / (M - 1));
+  }
+  ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, pw, ph); ctx.clip();
+  const tx = ticks(d.x0, d.x1, 6), ty = ticks(d.y0, d.y1, 6);
+  const minor = (tk, lo, hi, f) => { const st = tk.step / 5; for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) f(v); };
+  ctx.strokeStyle = rgba(RGB.ruling, 0.2); ctx.lineWidth = 0.5;
+  minor(tx, d.x0, d.x1, v => line(ctx, [X(v), oy], [X(v), oy + ph]));
+  minor(ty, d.y0, d.y1, v => line(ctx, [ox, Y(v)], [ox + pw, Y(v)]));
+  ctx.strokeStyle = rgba(RGB.ruling, 0.5); ctx.lineWidth = 0.8;
+  for (const v of tx.list) line(ctx, [X(v), oy], [X(v), oy + ph]);
+  for (const v of ty.list) line(ctx, [ox, Y(v)], [ox + pw, Y(v)]);
+  if (zr) {
+    const lv = ticks(zr.lo, zr.hi, 13);
+    const inR = z => isFinite(z) && z >= zr.lo && z <= zr.hi;
+    ctx.strokeStyle = 'rgba(36,30,25,.72)'; ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    for (const L of lv.list) {
+      if (L <= zr.lo || L >= zr.hi) continue;
+      for (const sg of contourSegs(G, xs, ys, L, inR)) { ctx.moveTo(X(sg[0][0]), Y(sg[0][1])); ctx.lineTo(X(sg[1][0]), Y(sg[1][1])); }
+    }
+    ctx.stroke();
+    if (lv.list.indexOf(0) >= 0 && 0 > zr.lo && 0 < zr.hi) {
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (const sg of contourSegs(G, xs, ys, 0, inR)) { ctx.moveTo(X(sg[0][0]), Y(sg[0][1])); ctx.lineTo(X(sg[1][0]), Y(sg[1][1])); }
+      ctx.stroke();
+    }
+  }
+  const P = state.P;
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = C.madder; line(ctx, [ox, Y(P.y)], [ox + pw, Y(P.y)]);
+  ctx.strokeStyle = C.ruling; line(ctx, [X(P.x), oy], [X(P.x), oy + ph]);
+  const sl = slopesAt(P.x, P.y), gm = Math.hypot(sl[0], sl[1]);
+  let gradNote = '';
+  if (isFinite(gm) && gm > 1e-10) {
+    const Lp = 0.2 * Math.min(pw, ph), ux = sl[0] / gm, uy = sl[1] / gm;
+    const px = X(P.x), py = Y(P.y), qx = px + Lp * ux, qy = py - Lp * uy;
+    ctx.setLineDash([3, 3]); ctx.lineWidth = 1.2;
+    ctx.strokeStyle = C.madder; line(ctx, [px, py], [qx, py]);
+    ctx.strokeStyle = C.ruling; line(ctx, [qx, py], [qx, qy]);
+    ctx.setLineDash([]);
+    ctx.strokeStyle = C.brass; ctx.fillStyle = C.brass; ctx.lineWidth = 2.4;
+    arrow(ctx, px, py, qx, qy, 10);
+    ctx.font = '17px ' + FT; ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText('∇', qx + 6 * Math.sign(ux || 1), qy - 6);
+    gradNote = 'Brass arrow: ' + nw(texHTML('\\nabla ' + plateTex(state.plate) + ' = (' + fmtTex(sl[0]) + ',\\ ' + fmtTex(sl[1]) + ')') + ',') +
+      ' fixed length, legs along the two partial derivatives, square to the level curves.';
+  } else if (isFinite(gm)) {
+    gradNote = 'Both slopes vanish at P: a stationary point, so no arrow.';
+  }
+  ctx.fillStyle = C.brass; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.arc(X(P.x), Y(P.y), 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.strokeRect(ox, oy, pw, ph);
+  ctx.fillStyle = 'rgba(36,30,25,.78)'; ctx.font = '11.5px ' + FT;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (const v of tx.list) { line(ctx, [X(v), oy + ph], [X(v), oy + ph + 4]); ctx.fillText(fmtTick(v, tx.step), X(v), oy + ph + 6); }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (const v of ty.list) { line(ctx, [ox - 4, Y(v)], [ox, Y(v)]); ctx.fillText(fmtTick(v, ty.step), ox - 7, Y(v)); }
+  ctx.fillStyle = C.ink; ctx.textBaseline = 'top';
+  mathLabel(ctx, 'x', ox + pw, oy + ph + 18, 18, 'right');
+  mathLabel(ctx, 'y', ox - 30, oy - 2, 18, 'left');
+  $('#cap-plan').innerHTML = '<span class="fig">Fig. 2.</span> Plan from above. Level curves ' +
+    nw(texHTML(plateTex(state.plate) + '=\\text{const}') + ',') + ' shaded darker where higher' + (zr && zr.lo < 0 && zr.hi > 0 ? ', zero level heavy' : '') + '. ' + gradNote + ' <b>Click or drag here to move P.</b>';
+}
+
+/* ------------------------------------------------------ sections (3, 4) */
+function drawTrace(dir) {
+  const cv = $(dir === 'x' ? '#trx' : '#try');
+  const { ctx, W, H } = setupCanvas(cv);
+  const d = state.dom, P = state.P, g = F[state.plate];
+  const m = { l: 50, r: 16, t: 16, b: 32 };
+  const t0 = dir === 'x' ? d.x0 : d.y0, t1 = dir === 'x' ? d.x1 : d.y1, tP = dir === 'x' ? P.x : P.y;
+  const M = 260, ts = lin(t0, t1, M), vs = ts.map(t => dir === 'x' ? g(t, P.y) : g(P.x, t));
+  const zr = zRange(vs);
+  const col = dir === 'x' ? C.madder : C.ruling;
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const cap = $(dir === 'x' ? '#cap-trx' : '#cap-try');
+  const num = dir === 'x' ? 3 : 4;
+  const pt = plateTex(state.plate);
+  if (!zr) { cap.innerHTML = '<span class="fig">Fig. ' + num + '.</span> No finite values along this section.'; return; }
+  const pad = (zr.hi - zr.lo) * 0.08, zlo = zr.lo - pad, zhi = zr.hi + pad;
+  const X = t => m.l + (t - t0) / (t1 - t0) * pw, Y = z => m.t + (1 - (z - zlo) / (zhi - zlo)) * ph;
+  const tt = ticks(t0, t1, 7), tz = ticks(zlo, zhi, 4);
+  ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+  ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(m.l, m.t, pw, ph);
+  ctx.strokeStyle = rgba(RGB.ruling, 0.18); ctx.lineWidth = 0.5;
+  const st = tt.step / 5, sz = tz.step / 5;
+  for (let v = Math.ceil(t0 / st) * st; v <= t1; v += st) line(ctx, [X(v), m.t], [X(v), m.t + ph]);
+  for (let v = Math.ceil(zlo / sz) * sz; v <= zhi; v += sz) line(ctx, [m.l, Y(v)], [m.l + pw, Y(v)]);
+  ctx.strokeStyle = rgba(RGB.ruling, 0.48); ctx.lineWidth = 0.8;
+  for (const v of tt.list) line(ctx, [X(v), m.t], [X(v), m.t + ph]);
+  for (const v of tz.list) line(ctx, [m.l, Y(v)], [m.l + pw, Y(v)]);
+  if (zlo < 0 && zhi > 0) { ctx.strokeStyle = 'rgba(36,30,25,.55)'; ctx.lineWidth = 1; line(ctx, [m.l, Y(0)], [m.l + pw, Y(0)]); }
+  ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
+  ctx.beginPath(); let pen = false;
+  for (let i = 0; i < M; i++) {
+    const v = vs[i];
+    if (!isFinite(v) || v < zr.lo || v > zr.hi) { pen = false; continue; }
+    if (pen) ctx.lineTo(X(ts[i]), Y(v)); else { ctx.moveTo(X(ts[i]), Y(v)); pen = true; }
+  }
+  ctx.stroke();
+  const gP = g(P.x, P.y), sl = slopesAt(P.x, P.y)[dir === 'x' ? 0 : 1];
+  if (isFinite(gP) && isFinite(sl)) {
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2; ctx.setLineDash([6, 4]);
+    line(ctx, [X(t0), Y(gP + sl * (t0 - tP))], [X(t1), Y(gP + sl * (t1 - tP))]);
+    ctx.setLineDash([]);
+    const run = 0.1 * (t1 - t0) * (tP + 0.1 * (t1 - t0) > t1 ? -1 : 1);
+    ctx.lineWidth = 0.9; ctx.strokeStyle = C.ink;
+    line(ctx, [X(tP), Y(gP)], [X(tP + run), Y(gP)]);
+    line(ctx, [X(tP + run), Y(gP)], [X(tP + run), Y(gP + sl * run)]);
+    ctx.fillStyle = C.brass; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(X(tP), Y(gP), 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.strokeRect(m.l, m.t, pw, ph);
+  ctx.fillStyle = 'rgba(36,30,25,.78)'; ctx.font = '11.5px ' + FT; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (const v of tt.list) { line(ctx, [X(v), m.t + ph], [X(v), m.t + ph + 4]); ctx.fillText(fmtTick(v, tt.step), X(v), m.t + ph + 6); }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (const v of tz.list) { line(ctx, [m.l - 4, Y(v)], [m.l, Y(v)]); ctx.fillText(fmtTick(v, tz.step), m.l - 7, Y(v)); }
+  ctx.fillStyle = C.ink; ctx.textBaseline = 'bottom';
+  mathLabel(ctx, dir, m.l + pw - 6, m.t + ph - 5, 17, 'right');
+  ctx.textBaseline = 'top';
+  mathLabel(ctx, state.plate === 'f' ? 'z' : state.plate, m.l + 7, m.t + 4, 17, 'left');
+  const other = dir === 'x' ? 'y' : 'x', fixed = dir === 'x' ? P.y : P.x;
+  const slopeName = SLOPES[state.plate] ? LAB[SLOPES[state.plate][dir === 'x' ? 0 : 1]] : '\\partial ' + pt + '/\\partial ' + dir;
+  const at = '(' + fmtTex(P.x) + ',\\ ' + fmtTex(P.y) + ')';
+  cap.innerHTML = '<span class="fig">Fig. ' + num + '.</span> Section ' + nw(texHTML(other + ' = ' + fmtTex(fixed)) + ',') + ' the curve ' +
+    nw(texHTML('z = ' + pt + (dir === 'x' ? '(x,\\ ' + fmtTex(fixed) + ')' : '(' + fmtTex(fixed) + ',\\ y)')) + '.') +
+    ' Dashed tangent at P, slope ' + nw(texHTML(slopeName + at + ' = ' + (isFinite(sl) ? fmtTex(sl) : '\\text{undefined}')) + '.');
+}
+
+/* ------------------------------------------------------------ probe */
+function fdVal(k, x, y) {
+  const f = F.f, h = 1e-4, q = 1e-3;
+  switch (k) {
+    case 'f': return f(x, y);
+    case 'fx': return (f(x + h, y) - f(x - h, y)) / (2 * h);
+    case 'fy': return (f(x, y + h) - f(x, y - h)) / (2 * h);
+    case 'fxx': return (f(x + q, y) - 2 * f(x, y) + f(x - q, y)) / (q * q);
+    case 'fyy': return (f(x, y + q) - 2 * f(x, y) + f(x, y - q)) / (q * q);
+    default: return (f(x + q, y + q) - f(x + q, y - q) - f(x - q, y + q) + f(x - q, y - q)) / (4 * q * q);
+  }
+}
+function renderProbe() {
+  const P = state.P, rows = [];
+  const fP = F.f(P.x, P.y);
+  let anyBad = false;
+  for (const k of KEYS) {
+    const a = F[k](P.x, P.y), b = fdVal(k, P.x, P.y);
+    let verdict = '';
+    if (k !== 'f') {
+      const tol = (k.length === 2 ? 2e-5 : 5e-4) * Math.max(1, Math.abs(a), Math.abs(fP));
+      const ok = isFinite(a) && isFinite(b) && Math.abs(a - b) <= tol;
+      if (!ok && (isFinite(a) || isFinite(b))) anyBad = true;
+      verdict = !isFinite(a) && !isFinite(b) ? '<span>—</span>' : ok ? '<span class="ok" title="agrees">✓</span>' : '<span class="bad" title="disagrees">✗</span>';
+    }
+    rows.push('<tr><td>' + texHTML(LAB[k], false, PLAIN[k]) + '</td><td class="r">' + fmt(a, 6) + '</td><td class="r">' + (k === 'f' ? '' : fmt(b, 6)) + '</td><td>' + verdict + '</td></tr>');
+  }
+  $('#vals').innerHTML = '<thead><tr><th></th><th class="r">formula</th><th class="r">difference quotient</th><th></th></tr></thead><tbody>' + rows.join('') + '</tbody>' +
+    (anyBad ? '<caption style="caption-side:bottom;text-align:left;font-size:12.5px;color:var(--madder);padding-top:6px">A mismatch right next to a point where f is undefined is expected: the difference quotient straddles the gap.</caption>' : '');
+  const fx = F.fx(P.x, P.y), fy = F.fy(P.x, P.y), fxx = F.fxx(P.x, P.y), fyy = F.fyy(P.x, P.y), fxy = F.fxy(P.x, P.y);
+  const Dh = fxx * fyy - fxy * fxy;
+  const scale = Math.max(1, Math.abs(fP));
+  let html;
+  if (![fP, fx, fy].every(isFinite)) html = 'f or its slopes are undefined at P.';
+  else if (Math.abs(fx) < 1e-7 * scale && Math.abs(fy) < 1e-7 * scale) {
+    let kind;
+    if (!isFinite(Dh)) kind = 'the second derivatives are undefined, so the test cannot be applied';
+    else if (Math.abs(Dh) < 1e-9 * scale) kind = 'so the second-derivative test says nothing';
+    else if (Dh < 0) kind = 'negative, so P is a <b>saddle point</b>';
+    else kind = 'positive and ' + texHTML('f_{xx}' + (fxx > 0 ? '>' : '<') + '0') + ', so P is a <b>local ' + (fxx > 0 ? 'minimum' : 'maximum') + '</b>';
+    html = (state.plate === 'f' ? '' : 'For f itself: ') + '<b>stationary point.</b> ' + texHTML('f_x = f_y = 0') + ' here and ' + nw(texHTML('D = f_{xx}f_{yy}-f_{xy}^2 = ' + fmtTex(Dh)) + ',') + ' ' + kind + '.';
+  } else {
+    const sgn = v => (v < 0 ? '-' : '+') + fmtTex(Math.abs(v));
+    const xp = P.x === 0 ? 'x' : '(x ' + (P.x < 0 ? '+' : '-') + ' ' + fmtTex(Math.abs(P.x)) + ')';
+    const yp = P.y === 0 ? 'y' : '(y ' + (P.y < 0 ? '+' : '-') + ' ' + fmtTex(Math.abs(P.y)) + ')';
+    html = (state.plate === 'f' ? 'Tangent plane at P: ' : 'For f itself, the tangent plane at P is ') + nw(texHTML('z = ' + fmtTex(fP) + ' ' + sgn(fx) + xp + ' ' + sgn(fy) + yp) + '.') +
+      ' The slopes are not both zero, so P is not a stationary point; ' + nw(texHTML('|\\nabla f| = ' + fmtTex(Math.hypot(fx, fy))) + '.');
+  }
+  $('#nature').innerHTML = html;
+}
+
+/* --------------------------------------------------------- the board */
+function renderIndex() {
+  const A = state.A, ol = $('#d-index');
+  ol.innerHTML = '';
+  for (const m of DER) {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(state.sel === m.k));
+    b.innerHTML = '<span class="lab">' + texHTML(LAB[m.k] + ' = ' + m.leib, false, PLAIN[m.k]) + '</span><span class="res">' + texHTML('\\displaystyle = ' + E.tex(A[m.k].res), false, E.plain(A[m.k].res)) + '</span>';
+    b.addEventListener('click', () => { state.sel = m.k; $$('#d-index button').forEach(x => x.setAttribute('aria-selected', 'false')); b.setAttribute('aria-selected', 'true'); renderWorking(); });
+    li.appendChild(b); ol.appendChild(li);
+  }
+}
+function renderChecks() {
+  const A = state.A, d = state.dom;
+  let maxd = 0, n = 0;
+  for (let t = 0; t < 80 && n < 16; t++) {
+    const x = d.x0 + Math.random() * (d.x1 - d.x0), y = d.y0 + Math.random() * (d.y1 - d.y0);
+    const a = F.fxy(x, y), b = F.fyx(x, y);
+    if (!isFinite(a) || !isFinite(b)) continue;
+    n++; maxd = Math.max(maxd, Math.abs(a - b) / Math.max(1, Math.abs(a)));
+  }
+  const numOk = n > 0 && maxd < 1e-9;
+  let mixed;
+  if (A.mixedSame) mixed = '<span class="ok">✓</span> ' + texHTML('f_{xy} = f_{yx}') + '. Worked separately, they simplify to the same expression' + (n ? (maxd === 0 ? ' and agree to the last digit at ' + n + ' random points.' : '; at ' + n + ' random points they differ by at most ' + fmt(maxd, 2) + '.') : '.');
+  else if (numOk) mixed = '<span class="ok">✓</span> ' + texHTML('f_{xy} = f_{yx}') + ' numerically at ' + n + ' random points (max relative difference ' + fmt(maxd, 2) + '), though the printed forms differ.';
+  else mixed = '<span class="bad">✗</span> ' + texHTML('f_{xy}') + ' and ' + texHTML('f_{yx}') + ' differ (max ' + fmt(maxd, 3) + ' over ' + n + ' points). Check the working.';
+  const lapZero = A.lap.t === 'n' && A.lap.n === 0;
+  const lap = 'Laplacian: ' + texHTML('\\displaystyle f_{xx} + f_{yy} = ' + E.tex(A.lap), false, E.plain(A.lap)) + (lapZero ? '. <span class="ok">f is harmonic.</span>' : '.');
+  $('#checks').innerHTML = '<p>' + mixed + '</p><p style="overflow-x:auto">' + lap + '</p>';
+}
+function stepHTML(st, depth, lhsLabel) {
+  const v = st.v;
+  const lhs = (lhsLabel ? lhsLabel + ' = ' : '') + '\\frac{\\partial}{\\partial ' + v + '}\\left(' + E.tex(st.u) + '\\right)';
+  let html = '<div class="step">';
+  if (st.trivial) {
+    html += '<div class="one">' + texHTML(lhs + ' = ' + E.tex(st.res)) + '<span class="why">' + esc(st.title) + '</span></div>';
+  } else {
+    const ls = [];
+    for (const n of st.lines) { const t = E.tex(n); if (!ls.length || ls[ls.length - 1] !== t) ls.push(t); }
+    html += '<div class="rule">' + esc(st.title) + (st.ruleTex ? '<span class="rt">' + texHTML(st.ruleTex) + '</span>' : '') + '</div>';
+    html += '<div class="eq">' + texHTML('\\begin{aligned}' + lhs + ' &= ' + ls.join(' \\\\ &= ') + '\\end{aligned}', true) + '</div>';
+  }
+  const subs = st.sub.filter(s => !(s.kind === 'var'));
+  if (subs.length) {
+    const inner = '<ol class="subs">' + subs.map(s => '<li>' + stepHTML(s, depth + 1) + '</li>').join('') + '</ol>';
+    if (depth >= 1 && subs.some(s => !s.trivial)) html += '<details class="inner"><summary>Inner working (' + subs.length + (subs.length === 1 ? ' step' : ' steps') + ')</summary>' + inner + '</details>';
+    else html += inner;
+  }
+  return html + '</div>';
+}
+function renderWorking() {
+  const A = state.A, m = DER.find(x => x.k === state.sel);
+  const of = m.of === 'f' ? A.f : A[m.of].res;
+  const ofLab = m.of === 'f' ? 'f' : LAB[m.of];
+  let html = '<p class="w-intro">' + richText('Differentiate $' + ofLab + '$ with respect to $' + m.v + '$, treating $' + m.hold + '$ as a constant.') + '</p>';
+  html += '<div class="w-head">' + texHTML(LAB[m.k] + ' = ' + m.leib + ' = \\frac{\\partial}{\\partial ' + m.v + '}\\left(' + ofLab + '\\right),\\qquad ' + ofLab + ' = ' + E.tex(of), true) + '</div>';
+  html += stepHTML(A[m.k].step, 0, LAB[m.k]);
+  html += '<div class="step" style="margin-top:14px"><div class="rule">Result</div><div class="eq">' + texHTML('\\boxed{' + LAB[m.k] + ' = ' + E.tex(A[m.k].res) + '}', true) + '</div></div>';
+  $('#work').innerHTML = html;
+}
+
+/* ------------------------------------------------------------- ledger */
+function richText(str) {
+  return str.split('$').map((part, i) => i % 2 ? texHTML(part) : esc(part)).join('');
+}
+function renderLedger() {
+  const tb = $('#ledger-table tbody');
+  let total = 0, passed = 0, symb = 0;
+  const rows = [];
+  const tilt = [-2.2, 1.4, -0.8, 2.0, -1.6, 0.9];
+  LEDGER.forEach((L, li) => {
+    const sp = SPEC.find(s => s.no === L.no);
+    let A;
+    try { A = E.analyse(sp.src); } catch (e) { return; }
+    const d = sp.dom;
+    const res = L.claims.map(c => {
+      const eng = c.d === 'lap' ? A.lap : A[c.d].res;
+      const hand = E.parse(c.hand);
+      const diff = E.nice({ t: '+', a: [eng, { t: '*', a: [E.N(-1), hand] }] });
+      const symZero = diff.t === 'n' && diff.n === 0;
+      const fe = E.compile(eng), fh = E.compile(hand);
+      let maxd = 0, n = 0;
+      for (let t = 0; t < 200 && n < 12; t++) {
+        const e = { x: d[0] + Math.random() * (d[1] - d[0]), y: d[2] + Math.random() * (d[3] - d[2]), a: 0.5 + Math.random() * 1.5 };
+        const a = fe(e), b = fh(e);
+        if (!isFinite(a) || !isFinite(b)) continue;
+        n++; maxd = Math.max(maxd, Math.abs(a - b) / Math.max(1, Math.abs(b)));
+      }
+      const ok = n >= 6 && maxd < 1e-9;
+      total++; if (ok) passed++; if (symZero) symb++;
+      return { c, eng, diff, symZero, maxd, n, ok };
+    });
+    const good = res.filter(r => r.ok).length;
+    res.forEach((r, ci) => {
+      let tr = '<tr' + (ci === 0 ? ' class="first"' : '') + '>';
+      if (ci === 0) {
+        tr += '<td class="pno" rowspan="' + res.length + '">' + L.no + '</td>';
+        tr += '<td class="stmt" rowspan="' + res.length + '">' + richText(L.stmt) + '<br><button class="btn small" data-load="' + L.no + '">Open on the plate</button><br>' +
+          '<span class="stamp ' + (good === res.length ? 'ok' : 'bad') + '" style="transform:rotate(' + tilt[li % tilt.length] + 'deg)">' + good + ' of ' + res.length + ' agree</span></td>';
+      }
+      const dTex = r.symZero ? '0' : E.tex(r.diff);
+      tr += '<td>' + texHTML(r.c.lab) + '</td><td class="ans">' + texHTML('\\displaystyle ' + r.c.tex) + '</td><td class="ans">' + texHTML('\\displaystyle ' + E.tex(r.eng), false, E.plain(r.eng)) + '</td>' +
+        '<td class="chk"><b class="' + (r.ok ? '' : 'bad') + '">' + (r.ok ? '✓' : '✗') + '</b> ' +
+        (r.symZero ? 'simplifies to exactly 0' : 'does not simplify to 0') +
+        '<br>' + r.n + ' random points: ' + (r.maxd === 0 ? 'equal to the last digit' : 'max |Δ| ' + fmt(r.maxd, 2)) + '</td></tr>';
+      rows.push(tr);
+    });
+  });
+  tb.innerHTML = rows.join('');
+  const rest = total - symb;
+  $('#ledger-sum').innerHTML = '<b>' + passed + ' of ' + total + '</b> claims agree with the hand-worked answers. ' +
+    (rest === 0 ? 'Every difference simplifies to exactly 0.' : symb + ' differences simplify to 0; the other ' + rest + ' agree only numerically.') +
+    ' The constant <i>a</i> in problem 1 is drawn at random for each numerical check.';
+  $$('[data-load]').forEach(b => b.addEventListener('click', () => { loadSpecimen(+b.dataset.load); $('#plate').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+}
+
+/* ----------------------------------------------------------- specimens */
+function renderSpecimens() {
+  const ol = $('#spec-list');
+  ol.innerHTML = '';
+  for (const s of SPEC) {
+    let tex = s.src;
+    try { tex = E.tex(E.parse(s.src)); } catch (e) { /* keep text */ }
+    const li = document.createElement('li');
+    li.innerHTML = '<button data-spec="' + s.no + '"><span class="no">No. ' + s.no + '</span><span>' + texHTML(tex, false, s.src) + '<span class="tag">' + esc(s.tag) + '</span></span></button>';
+    li.querySelector('button').addEventListener('click', () => loadSpecimen(s.no));
+    ol.appendChild(li);
+  }
+}
+function markSpecimen() { $$('#spec-list button').forEach(b => b.setAttribute('aria-current', String(+b.dataset.spec === state.spec))); }
+function setDomainInputs() { const d = state.dom; $('#x0').value = d.x0; $('#x1').value = d.x1; $('#y0').value = d.y0; $('#y1').value = d.y1; }
+function loadSpecimen(no) {
+  const s = SPEC.find(x => x.no === no);
+  if (!s) return;
+  state.spec = no;
+  state.dom = { x0: s.dom[0], x1: s.dom[1], y0: s.dom[2], y1: s.dom[3] };
+  state.P = { x: s.P[0], y: s.P[1] };
+  if (s.params) Object.assign(state.params, s.params);
+  setDomainInputs();
+  $('#fin').value = s.src;
+  setFunction(s.src, false);
+  markSpecimen();
+}
+
+/* -------------------------------------------------------------- events */
+function bind() {
+  let tmr = 0;
+  const fin = $('#fin');
+  fin.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => setFunction(fin.value, true), 320); });
+  fin.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(tmr); setFunction(fin.value, true); } });
+  ['x0', 'x1', 'y0', 'y1'].forEach(id => $('#' + id).addEventListener('change', () => {
+    const v = { x0: +$('#x0').value, x1: +$('#x1').value, y0: +$('#y0').value, y1: +$('#y1').value };
+    if (![v.x0, v.x1, v.y0, v.y1].every(isFinite) || v.x1 <= v.x0 || v.y1 <= v.y0) { setDomainInputs(); return; }
+    state.dom = v; gridCache = null; writeHash(); renderNumeric();
+  }));
+  ['px', 'py'].forEach(id => $('#' + id).addEventListener('change', () => {
+    const x = +$('#px').value, y = +$('#py').value;
+    if (isFinite(x) && isFinite(y)) { state.P = { x, y }; renderNumeric(); }
+  }));
+  const pick = $('#plate-pick');
+  for (const k of PLATES) {
+    const lab = document.createElement('label');
+    lab.innerHTML = '<input type="radio" name="plate" value="' + k + '"' + (k === state.plate ? ' checked' : '') + '> ' + texHTML(k === 'f' ? 'f' : LAB[k], false, PLAIN[k]);
+    lab.querySelector('input').addEventListener('change', () => { state.plate = k; gridCache = null; renderNumeric(); });
+    pick.appendChild(lab);
+  }
+  [['o-traces', 'traces'], ['o-tan', 'tan'], ['o-plane', 'plane'], ['o-cont', 'cont']].forEach(([id, k]) =>
+    $('#' + id).addEventListener('change', e => { state.show[k] = e.target.checked; schedule('surf'); }));
+  $$('[data-view]').forEach(b => b.addEventListener('click', () => { Object.assign(state.view, VIEWS[b.dataset.view]); schedule('surf'); }));
+  $$('[data-zoom]').forEach(b => b.addEventListener('click', () => { state.view.zoom = Math.min(2.6, Math.max(0.5, state.view.zoom * +b.dataset.zoom)); schedule('surf'); }));
+
+  const surf = $('#surf');
+  let drag = null;
+  surf.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, az: state.view.az, el: state.view.el }; surf.setPointerCapture(e.pointerId); });
+  surf.addEventListener('pointermove', e => {
+    if (!drag) return;
+    state.view.az = drag.az - (e.clientX - drag.x) * 0.008;
+    state.view.el = Math.min(1.5, Math.max(0.02, drag.el + (e.clientY - drag.y) * 0.006));
+    schedule('surf');
+  });
+  const end = () => { drag = null; };
+  surf.addEventListener('pointerup', end); surf.addEventListener('pointercancel', end);
+  surf.addEventListener('dblclick', () => { Object.assign(state.view, VIEWS.oblique, { zoom: 1 }); schedule('surf'); });
+  surf.addEventListener('keydown', e => {
+    const st = 5 * Math.PI / 180;
+    if (e.key === 'ArrowLeft') state.view.az += st; else if (e.key === 'ArrowRight') state.view.az -= st;
+    else if (e.key === 'ArrowUp') state.view.el = Math.min(1.5, state.view.el + st);
+    else if (e.key === 'ArrowDown') state.view.el = Math.max(0.02, state.view.el - st);
+    else if (e.key === '+' || e.key === '=') state.view.zoom = Math.min(2.6, state.view.zoom * 1.1);
+    else if (e.key === '-') state.view.zoom = Math.max(0.5, state.view.zoom / 1.1);
+    else return;
+    e.preventDefault(); schedule('surf');
+  });
+
+  const plan = $('#plan');
+  let pdrag = false;
+  const setFromPlan = e => {
+    if (!planMap) return;
+    const r = plan.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, pm = planMap;
+    const x = pm.d.x0 + (mx - pm.ox) / pm.s, y = pm.d.y0 + (pm.oy + pm.ph - my) / pm.s;
+    const snap = v => Math.round(v * 100) / 100;
+    state.P = { x: snap(x), y: snap(y) };
+    renderNumeric();
+  };
+  plan.addEventListener('pointerdown', e => { pdrag = true; plan.setPointerCapture(e.pointerId); setFromPlan(e); });
+  plan.addEventListener('pointermove', e => { if (pdrag) setFromPlan(e); });
+  plan.addEventListener('pointerup', () => { pdrag = false; });
+  plan.addEventListener('pointercancel', () => { pdrag = false; });
+
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(() => schedule('surf', 'plan', 'trx', 'try'));
+    ['#surf', '#plan', '#trx', '#try'].forEach(s => ro.observe($(s)));
+  } else window.addEventListener('resize', () => schedule('surf', 'plan', 'trx', 'try'));
+}
+
+/* ---------------------------------------------------------------- boot */
+function renderStaticMath() {
+  $$('.m[data-tex]').forEach(el => putTex(el, el.dataset.tex, el.dataset.display === '1', el.textContent));
+}
+function boot() {
+  renderStaticMath();
+  renderSpecimens();
+  bind();
+  const h = readHash();
+  let ok = false;
+  if (h) {
+    if (h.d) {
+      const v = h.d.split(',').map(Number);
+      if (v.length === 4 && v.every(isFinite) && v[1] > v[0] && v[3] > v[2]) state.dom = { x0: v[0], x1: v[1], y0: v[2], y1: v[3] };
+    }
+    state.P = { x: (state.dom.x0 + state.dom.x1) / 2 + 0.3 * (state.dom.x1 - state.dom.x0) / 2, y: (state.dom.y0 + state.dom.y1) / 2 + 0.2 * (state.dom.y1 - state.dom.y0) / 2 };
+    setDomainInputs();
+    $('#fin').value = h.f;
+    ok = setFunction(h.f, true);
+  }
+  if (!ok) loadSpecimen(1);
+  renderLedger();
+  if (document.fonts && document.fonts.load) {
+    Promise.all(['italic 19px KaTeX_Math', '17px "IM Fell English"', '12px Spectral'].map(f => document.fonts.load(f).catch(() => null)))
+      .then(() => document.fonts.ready).then(() => schedule('surf', 'plan', 'trx', 'try'));
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+</script>
+</body>
+</html>
