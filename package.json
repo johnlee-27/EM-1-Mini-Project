@@ -1,0 +1,15 @@
+{
+  "name": "partial-derivative-visualiser",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Type z = f(x, y); get its first and second partial derivatives worked step by step, a 3D surface, and numerical checks. EM-1 mini project, Unit III.",
+  "author": "Swarit Khanang",
+  "homepage": "https://johnlee-27.github.io/EM-1-Mini-Project/",
+  "repository": { "type": "git", "url": "https://github.com/johnlee-27/EM-1-Mini-Project.git" },
+  "scripts": {
+    "build": "node tools/build.js",
+    "check": "node tools/build.js --check",
+    "test": "node test/engine.test.js && node test/printer.test.js"
+  },
+  "engines": { "node": ">=18" }
+}
