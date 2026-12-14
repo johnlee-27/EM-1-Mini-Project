@@ -614,6 +614,7 @@ table.ledger td.ans { overflow-x: auto; max-width: 290px; }
   </div>
   <div>
     <p>Built with an AI coding assistant (Claude). The symbolic engine is plain JavaScript written for this page. Mathematics typeset with KaTeX. Type: IM Fell English and Spectral.</p>
+    <p>Source and tests: <a href="https://github.com/johnlee-27/EM-1-Mini-Project">github.com/johnlee-27/EM-1-Mini-Project</a></p>
   </div>
 </footer>
 
@@ -2080,7 +2081,7 @@ function drawSurf() {
   const pt = plateTex(state.plate);
   const capTex = state.plate === 'f' ? 'z = ' + E.tex(state.A.f) : 'z = ' + pt + ' = ' + E.tex(state.A[state.plate].res);
   const dTex = fmtTex(d.x0) + '\\le x\\le ' + fmtTex(d.x1) + ',\\; ' + fmtTex(d.y0) + '\\le y\\le ' + fmtTex(d.y1);
-  $('#cap-surf').innerHTML = '<span class="fig">Fig. 1.</span> ' + texHTML(capTex, false, E.plain(state.A.f)) + ' over ' + texHTML(dTex) + '. ' +
+  $('#cap-surf').innerHTML = '<span class="fig">Fig. 1.</span> ' + texHTML(capTex, false, E.plain(state.A.f)) + ' over ' + texHTML(dTex + '.') + ' ' +
     (zr.clipped ? 'Heights clipped to ' + fmt(zr.lo, 3) + ' … ' + fmt(zr.hi, 3) + '; the gaps are where the surface leaves that band or is undefined.' :
       'Heights ' + fmt(zr.lo, 3) + ' to ' + fmt(zr.hi, 3) + '.') +
     (state.show.traces ? ' Red: section through P along x. Green: along y.' : '');
