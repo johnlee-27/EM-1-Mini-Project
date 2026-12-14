@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partial Derivative Visualiser · Unit III · Swarit Khanang</title>
+<meta name="claude:search" content="An interactive partial derivative calculator and visual explainer for z = f(x, y). Type a function to get its first and second partial derivatives worked rule by rule, a rotatable 3D surface with sections, tangent lines and tangent plane, a contour plan with the gradient, and a ledger of textbook problems checked symbolically and numerically. Styled like an engraved plate from an old mathematics catalogue.">
+<meta name="description" content="Type z = f(x, y). See the first and second partial derivatives worked step by step, the surface drawn in 3D, and every result checked numerically. Unit III mini project, F.E. EXTC B.">
+<meta name="author" content="Swarit Khanang">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23E2DFD6'/%3E%3Ctext x='32' y='48' font-family='Georgia,serif' font-style='italic' font-size='46' text-anchor='middle' fill='%238F2B22'%3E%E2%88%82%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/im-fell-english@5.2.5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/im-fell-english@5.2.5/400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/spectral@5.2.5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/spectral@5.2.5/400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/spectral@5.2.5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<header class="masthead">
+  <div>
+    <p class="kicker">Unit III, Partial Differentiation · a working instrument</p>
+    <h1>Partial Derivative <em>Visualiser</em></h1>
+    <p class="lede">Type a surface <span class="m" data-tex="z = f(x,y)">z = f(x, y)</span>. The page differentiates it symbolically, writes out every rule it used, draws the surface with its slopes, and then checks its own algebra against finite differences. If the two ever disagree, it says so in red.</p>
+  </div>
+  <aside class="exlibris" aria-label="Submitted by">
+    <span class="xl-small">Submitted by</span>
+    <span class="xl-name">Swarit Khanang</span>
+    <span class="xl-small xl-roll">Roll No. 26104B0053</span>
+    <span class="xl-small">F.E. EXTC B</span>
+  </aside>
+</header>
+
+<!-- ============================================================ I -->
+<section class="sec" id="input" aria-labelledby="h-input">
+  <span class="numeral" aria-hidden="true">I</span>
+  <h2 id="h-input">The function</h2>
+  <p class="sec-note">Write it the way you would on paper. <span class="m" data-tex="3xy">3xy</span> is read as a product, <span class="m" data-tex="\sin x\cos y">sin x cos y</span> as two functions, and <span class="m" data-tex="\log">log</span> is the natural logarithm. Any letter other than x, y and e becomes a constant you can set below.</p>
+  <div class="split-62">
+    <div>
+      <div class="fx-row">
+        <label class="fx-label" for="fin"><i>f</i>(<i>x</i>, <i>y</i>) =</label>
+        <input id="fin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="readas err" value="x^3 + y^3 - 3a x y">
+      </div>
+      <div class="readas"><span class="lbl">Read as</span><span id="readas" aria-live="polite"></span></div>
+      <div id="err" class="err" role="alert"></div>
+      <div class="controls">
+        <span class="k">Domain</span>
+        <div class="range-row">
+          <span class="rng"><span class="m" data-tex="x">x</span> from <input class="num" id="x0" type="number" step="0.5" value="-2" aria-label="x minimum"> to <input class="num" id="x1" type="number" step="0.5" value="2" aria-label="x maximum"></span>
+          <span class="rng"><span class="m" data-tex="y">y</span> from <input class="num" id="y0" type="number" step="0.5" value="-2" aria-label="y minimum"> to <input class="num" id="y1" type="number" step="0.5" value="2" aria-label="y maximum"></span>
+        </div>
+        <span class="k" id="params-k" hidden>Constants</span>
+        <div class="range-row" id="params" hidden></div>
+      </div>
+      <details class="syntax" open>
+        <summary>How the parser reads what you type</summary>
+        <table>
+          <tr><td><kbd>x^2</kbd>, <kbd>x^(y-1)</kbd>, <kbd>x²</kbd></td><td>Powers. Brackets are needed when the exponent has more than one symbol: <kbd>e^(xy)</kbd>, not <kbd>e^xy</kbd>.</td></tr>
+          <tr><td><kbd>3xy</kbd>, <kbd>3*x*y</kbd>, <kbd>(x+y)(x-y)</kbd></td><td>Products. Juxtaposition binds tighter than <kbd>/</kbd>, so <kbd>x/2y</kbd> means x ÷ (2y).</td></tr>
+          <tr><td><kbd>sin x</kbd>, <kbd>sin(xy)</kbd>, <kbd>sin^2 x</kbd></td><td>sin, cos, tan, sec, cosec, cot, sinh, cosh, tanh. Without brackets the function takes the following product, stopping at the next function.</td></tr>
+          <tr><td><kbd>tan^-1(y/x)</kbd>, <kbd>sin^-1 x</kbd></td><td>Inverse trig. <kbd>arctan</kbd> and <kbd>atan</kbd> also work.</td></tr>
+          <tr><td><kbd>log</kbd>, <kbd>ln</kbd>, <kbd>exp</kbd>, <kbd>sqrt</kbd>, <kbd>abs</kbd></td><td><kbd>log</kbd> and <kbd>ln</kbd> both mean the natural logarithm.</td></tr>
+          <tr><td><kbd>pi</kbd>, <kbd>e</kbd>, <kbd>a</kbd>, <kbd>k</kbd> …</td><td>π and e are numbers. Other letters are constants with a value box.</td></tr>
+        </table>
+      </details>
+    </div>
+    <div class="specimens">
+      <h3>Specimens</h3>
+      <p class="hint">Nos. 1–6 are the test problems in the ledger (§ V). Nos. 7–9 are shapes worth turning over.</p>
+      <ol class="spec-list" id="spec-list"></ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ II -->
+<section class="sec" id="plate" aria-labelledby="h-plate">
+  <span class="numeral" aria-hidden="true">II</span>
+  <div class="head-row">
+    <h2 id="h-plate">The surface <span class="pl">and its slopes</span></h2>
+    <p class="head-side">The ruled lines on the plate are the curves <span class="m" data-tex="x=\text{const}">x = const</span> and <span class="m" data-tex="y=\text{const}">y = const</span>. Along each, one variable moves and the other does not. That is the whole idea of a partial derivative. Drag to turn the plate.</p>
+  </div>
+  <div class="split-70">
+    <figure>
+      <div class="plate-frame"><canvas id="surf" tabindex="0" aria-label="Three-dimensional surface plot. Drag or use arrow keys to rotate."></canvas></div>
+      <div class="view-bar">
+        <button class="btn small" data-view="oblique">Oblique</button>
+        <button class="btn small" data-view="front">Along y</button>
+        <button class="btn small" data-view="side">Along x</button>
+        <button class="btn small" data-view="top">From above</button>
+        <button class="btn small" data-zoom="1.15" aria-label="Zoom in">+</button>
+        <button class="btn small" data-zoom="0.87" aria-label="Zoom out">−</button>
+        <span class="read" id="view-read"></span>
+      </div>
+      <figcaption id="cap-surf"></figcaption>
+    </figure>
+    <aside class="plate-side">
+      <fieldset>
+        <legend>Surface drawn</legend>
+        <div class="plate-pick" id="plate-pick"></div>
+      </fieldset>
+      <fieldset class="ovl">
+        <legend>Drawn through P</legend>
+        <label><input type="checkbox" id="o-traces" checked> <span class="swatch sw-x"></span><span class="swatch sw-y"></span> Sections through P</label>
+        <label><input type="checkbox" id="o-tan" checked> Tangent lines (slopes)</label>
+        <label><input type="checkbox" id="o-plane"> <span class="swatch sw-p"></span> Tangent plane</label>
+        <label><input type="checkbox" id="o-cont" checked> Level curves on the floor</label>
+      </fieldset>
+      <fieldset>
+        <legend>At the point P</legend>
+        <div class="probe-xy">
+          <label><span class="m" data-tex="x_0">x0</span> = <input class="num" id="px" type="number" step="0.1"></label>
+          <label><span class="m" data-tex="y_0">y0</span> = <input class="num" id="py" type="number" step="0.1"></label>
+        </div>
+        <table class="vals" id="vals" aria-describedby="vals-note"></table>
+        <p id="vals-note" style="font-size:12.5px;color:var(--ink-soft);margin:6px 0 0">The difference quotient uses h = 10⁻⁴ for first order and 10⁻³ for second order and never sees the formula. Expect agreement to five figures.</p>
+      </fieldset>
+    </aside>
+  </div>
+  <div class="split-40">
+    <figure>
+      <div class="plate-frame"><canvas id="plan" aria-label="Plan view with level curves. Click to move the point P."></canvas></div>
+      <figcaption id="cap-plan"></figcaption>
+      <div class="nature" id="nature"></div>
+    </figure>
+    <div class="traces">
+      <figure>
+        <div class="plate-frame"><canvas id="trx" class="trace-c" aria-label="Section of the surface along x through P"></canvas></div>
+        <figcaption id="cap-trx"></figcaption>
+      </figure>
+      <figure>
+        <div class="plate-frame"><canvas id="try" class="trace-c" aria-label="Section of the surface along y through P"></canvas></div>
+        <figcaption id="cap-try"></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ III -->
+<section class="board" id="working" aria-labelledby="h-work">
+  <span class="numeral" aria-hidden="true">III</span>
+  <h2 id="h-work">The working</h2>
+  <p class="sec-note">The rules from paper, in the order you would use them. The last line of each step is tidied: like terms collected, common factors pulled out, denominators combined. When two forms are equivalent the shorter one wins, so a result can be arranged differently from the textbook and still be right. § II checks each one numerically.</p>
+  <div class="split-30">
+    <nav class="d-index" aria-label="Choose a derivative">
+      <ol id="d-index" role="tablist"></ol>
+      <div class="checks" id="checks"></div>
+    </nav>
+    <article class="working" id="work" role="tabpanel" aria-live="polite"></article>
+  </div>
+</section>
+
+<!-- ============================================================ IV -->
+<section class="sec theory" id="theory" aria-labelledby="h-theory">
+  <span class="numeral" aria-hidden="true">IV</span>
+  <h2 id="h-theory">Theory, briefly</h2>
+  <div class="split-theory">
+    <div>
+      <h3>What a partial derivative measures</h3>
+      <p>For a function of two variables, the partial derivative with respect to <span class="m" data-tex="x">x</span> is the ordinary derivative taken while <span class="m" data-tex="y">y</span> is frozen:</p>
+      <div class="disp m" data-display="1" data-tex="\begin{aligned}\frac{\partial f}{\partial x}(x_0,y_0)&=\lim_{h\to 0}\frac{f(x_0+h,\,y_0)-f(x_0,\,y_0)}{h},\\[4pt] \frac{\partial f}{\partial y}(x_0,y_0)&=\lim_{k\to 0}\frac{f(x_0,\,y_0+k)-f(x_0,\,y_0)}{k}.\end{aligned}"></div>
+      <p>Geometrically, cut the surface <span class="m" data-tex="z=f(x,y)">z = f(x, y)</span> with the plane <span class="m" data-tex="y=y_0">y = y₀</span>. The cut is a curve <span class="m" data-tex="z=f(x,y_0)">z = f(x, y₀)</span>, and <span class="m" data-tex="f_x(x_0,y_0)">f_x(x₀, y₀)</span> is its slope at <span class="m" data-tex="x_0">x₀</span>. Figures 3 and 4 in § II draw exactly these two cuts and their tangent lines. The two tangent lines together span the tangent plane <span class="m" data-tex="z-z_0=f_x\,(x-x_0)+f_y\,(y-y_0)">z − z₀ = f_x(x − x₀) + f_y(y − y₀)</span>.</p>
+      <h3>Second order</h3>
+      <p>Differentiating again gives four second-order derivatives. <span class="m" data-tex="f_{xx}">f_xx</span> says how the x-slope changes as you move along x, which is the bending of the x-section. <span class="m" data-tex="f_{xy}">f_xy</span> says how the x-slope changes as you step sideways in y, which is the twist of the surface. Switch Plate II to <span class="m" data-tex="f_x">f_x</span> to see the slope itself drawn as a surface; its own slopes are then <span class="m" data-tex="f_{xx}">f_xx</span> and <span class="m" data-tex="f_{xy}">f_xy</span>.</p>
+      <h3>Why the two mixed derivatives agree</h3>
+      <p>Clairaut's (Schwarz's) theorem: if <span class="m" data-tex="f_{xy}">f_xy</span> and <span class="m" data-tex="f_{yx}">f_yx</span> exist and are continuous near a point, they are equal there. Every function in this unit satisfies the condition away from points where it is undefined, so the page computes both independently and reports whether they match. A mismatch would point to an error in the working, not a failure of the theorem.</p>
+      <h3>The rules do not change</h3>
+      <p>Power, product, quotient and chain rules carry over unchanged. The only new habit is bookkeeping: before each step, decide which letters are constants. That is the first line of every derivation in § III.</p>
+    </div>
+    <div class="side-notes">
+      <div class="sn"><b>Notation used here</b>
+        <span class="m" data-tex="f_x=\frac{\partial f}{\partial x},\; f_{xy}=(f_x)_y=\frac{\partial^2 f}{\partial y\,\partial x}">f_x = ∂f/∂x, f_xy = (f_x)_y</span>. Some books write the subscripts in the opposite order. For the functions in this unit the two mixed derivatives are equal, so the convention only matters when you are tracing a calculation.</div>
+      <div class="sn"><b>log means logₑ</b>
+        As in the syllabus textbooks, <span class="m" data-tex="\log x">log x</span> is the natural logarithm, so <span class="m" data-tex="\tfrac{d}{dx}\log x=\tfrac1x">d/dx log x = 1/x</span>.</div>
+      <div class="sn"><b>Laplace's equation</b>
+        A function with <span class="m" data-tex="f_{xx}+f_{yy}=0">f_xx + f_yy = 0</span> is called harmonic. Ledger problems 2, 3 and 6 are standard examples; the board in § III prints <span class="m" data-tex="f_{xx}+f_{yy}">f_xx + f_yy</span> for whatever you type.</div>
+      <div class="sn"><b>Stationary points</b>
+        Where <span class="m" data-tex="f_x=f_y=0">f_x = f_y = 0</span>, let <span class="m" data-tex="D=f_{xx}f_{yy}-f_{xy}^2">D = f_xx f_yy − f_xy²</span>.
+        <ol><li><span class="m" data-tex="D>0,\ f_{xx}>0">D &gt; 0, f_xx &gt; 0</span>: minimum</li><li><span class="m" data-tex="D>0,\ f_{xx}<0">D &gt; 0, f_xx &lt; 0</span>: maximum</li><li><span class="m" data-tex="D<0">D &lt; 0</span>: saddle point</li><li><span class="m" data-tex="D=0">D = 0</span>: the test says nothing</li></ol>
+        Try specimen 1 with P at (1, 1), then at (0, 0).</div>
+      <div class="sn"><b>How the page checks itself</b>
+        The formula is parsed into a tree, differentiated rule by rule, and simplified. Then each result is evaluated at P and compared with a central difference such as <span class="m" data-tex="\frac{f(x_0+h,y_0)-f(x_0-h,y_0)}{2h}">[f(x₀+h, y₀) − f(x₀−h, y₀)]/2h</span>, which never touches the algebra. The ledger repeats the comparison against answers worked by hand.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ V -->
+<section class="sec" id="ledger" aria-labelledby="h-ledger">
+  <span class="numeral" aria-hidden="true">V</span>
+  <h2 id="h-ledger">Test ledger</h2>
+  <p class="sec-note">Six standard Unit III problems. For each claim the engine's answer is subtracted from the hand-worked one and simplified, then both are evaluated at twelve random points. The stamps are computed each time the page loads.</p>
+  <div class="ledger-wrap">
+    <table class="ledger" id="ledger-table">
+      <thead><tr><th>No.</th><th>Problem</th><th>Claim</th><th>Worked by hand</th><th>Engine's answer</th><th>Difference</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="ledger-sum" id="ledger-sum"></p>
+</section>
+
+<footer class="colophon">
+  <div>
+    <p class="who">Swarit Khanang · Roll No. 26104B0053 · F.E. EXTC B</p>
+    <p>Mini project for Unit III, Partial Differentiation. December 2026.</p>
+  </div>
+  <div>
+    <p>Built with an AI coding assistant (Claude). The symbolic engine is plain JavaScript written for this page. Mathematics typeset with KaTeX. Type: IM Fell English and Spectral.</p>
+    <p>Source and tests: <a href="https://github.com/johnlee-27/EM-1-Mini-Project">github.com/johnlee-27/EM-1-Mini-Project</a></p>
+  </div>
+</footer>
+
+</div>
+<script>
+/*ENGINE*/
+</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>
